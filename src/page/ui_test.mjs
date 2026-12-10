@@ -1,0 +1,248 @@
+// 화면 동작 자동 시험. 실행: node ui_test.mjs  (index.html을 다시 만든 뒤)
+// 필요한 것: Node 22 이상, Edge 또는 Chrome (EDGE 환경변수로 경로 지정). 설치할 패키지 없음. 실패하면 종료코드 1.
+// 기대 건수는 화면 코드를 쓰지 않고 index.html에 든 자료(JSON)에서 따로 센다. 오늘 날짜는 자료를 만든 날로 고정한다.
+import { spawn } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync, rmSync, unlinkSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+
+const page = resolve(process.argv[2] || join(import.meta.dirname, "index.html"));
+const html = readFileSync(page, "utf8");
+const D = JSON.parse(html.match(/<script type="application\/json" id="data">([\s\S]*?)<\/script>/)[1]);
+const TODAY = (D.built || new Date().toISOString()).slice(0, 10);
+const browser = process.env.EDGE || ["C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
+  "C:/Program Files/Microsoft/Edge/Application/msedge.exe", "C:/Program Files/Google/Chrome/Application/chrome.exe"].find(existsSync);
+const profile = process.env.UI_PROFILE || mkdtempSync(join(tmpdir(), "ui-test-"));
+const portFile = join(profile, "DevToolsActivePort");
+if (existsSync(portFile)) unlinkSync(portFile);
+const child = spawn(browser, ["--headless=new", "--disable-gpu", "--no-first-run", `--remote-debugging-port=${process.env.UI_PORT || 0}`,
+  `--user-data-dir=${profile}`, "about:blank"], { stdio: "ignore" });
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+// 브라우저가 응답하지 않아도 3분 안에 실패로 끝낸다
+setTimeout(() => { console.error("시간 초과"); child.kill(); process.exit(1); }, 180000).unref();
+
+let ws, id = 0, failed = 0, passed = 0;
+const waiting = new Map(), errors = [];
+const send = (method, params = {}) => new Promise((ok, no) => {
+  waiting.set(++id, [ok, no]);
+  ws.send(JSON.stringify({ id, method, params }));
+});
+async function connect() {
+  let tabs;
+  for (let i = 0; i < 150 && !tabs?.some(t => t.type === "page"); i++) {
+    await sleep(100);
+    const port = process.env.UI_PORT || (existsSync(portFile) && readFileSync(portFile, "utf8").split("\n")[0]);
+    if (port) tabs = await fetch(`http://127.0.0.1:${port}/json/list`).then(r => r.json()).catch(() => null);
+  }
+  ws = new WebSocket(tabs.find(t => t.type === "page").webSocketDebuggerUrl);
+  await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = no; });
+  ws.onmessage = e => {
+    const m = JSON.parse(e.data);
+    if (m.method === "Runtime.exceptionThrown") errors.push(m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text);
+    if (m.method === "Runtime.consoleAPICalled" && m.params.type === "error") errors.push(JSON.stringify(m.params.args));
+    if (m.method === "Page.javascriptDialogOpening") { errors.push("대화상자: " + m.params.message); send("Page.handleJavaScriptDialog", { accept: true }); }
+    const w = waiting.get(m.id);
+    if (w) { waiting.delete(m.id); m.error ? w[1](new Error(m.error.message)) : w[0](m.result); }
+  };
+}
+async function js(expression) {
+  const r = await send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true });
+  if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception.description);
+  return r.result.value;
+}
+function check(name, got, want) {
+  const same = JSON.stringify(got) === JSON.stringify(want);
+  same ? passed++ : failed++;
+  if (!same) console.log(`실패 ${name}: 화면 ${JSON.stringify(got)} / 기대 ${JSON.stringify(want)}`);
+}
+// 실제 마우스 누르기: 다른 것에 가려 있으면 눌리지 않는다
+async function click(selector) {
+  const p = await js(`(() => { const e = document.querySelector(${JSON.stringify(selector)}); if (!e) return null;
+    e.scrollIntoView({ block: "center", inline: "center", behavior: "instant" }); const r = e.getBoundingClientRect();
+    return { x: r.x + r.width / 2, y: r.y + r.height / 2, w: r.width }; })()`);
+  if (!p || !p.w) throw new Error("누를 수 없음: " + selector);
+  for (const type of ["mousePressed", "mouseReleased"]) await send("Input.dispatchMouseEvent", { type, x: p.x, y: p.y, button: "left", clickCount: 1 });
+  await sleep(60);
+}
+const type = (field, value) => js(`{ const e = document.getElementById("${field}"); e.value = ${JSON.stringify(value)}; e.dispatchEvent(new Event("input", { bubbles: true })); }`);
+const rows = name => js(`document.querySelectorAll("#s-${name} .list > details").length`);
+const count = name => js(`Number(document.querySelector("#s-${name} h2 > b").textContent)`);
+const visible = () => js(`[...document.querySelectorAll("main > div[id^=s-], main > section, #check")].filter(e => !e.hidden).map(e => e.id)`);
+const tab = async v => { await click(`nav a[href="#${v}"]`); await sleep(60); };
+
+// ---- 자료에서 따로 계산한 기대값 ----
+const dated = D.stamps.filter(r => r["발행일"]);
+const squash = v => (v || "").replace(/\s/g, "").toLowerCase();
+const open = new Map();  // 최근 공고와 전체 자료의 같은 도장은 한 번
+for (const r of [...D.marks, ...D.postmarks]) {
+  const key = [squash(r["이름"]), r["시작"], squash(r["사용관서"])].join("|");
+  if (r["끝"] && r["끝"] >= TODAY && !open.has(key)) open.set(key, r);
+}
+const lasting = r => r["끝"] === "9999-12-31" && r["시작"] <= TODAY;
+const current = [...open.values()].filter(r => !lasting(r));
+const always = [...open.values()].filter(lasting);
+const monthly = D.recent.filter(r => r["발행일"] >= TODAY.slice(0, 8) + "01");
+const past = D.postmarks.filter(r => !r["끝"] || r["끝"] < TODAY);
+const yearsOfStamps = [...new Set(dated.map(r => r["발행일"].slice(0, 4)))].sort().reverse();
+const has = (r, keys, word) => keys.some(k => String(r[k] || "").replace(/\s/g, "").toLowerCase().includes(word.toLowerCase()));
+const STAMP = ["이름", "디자인", "디자이너", "원화작가", "우표번호", "공고번호", "발행량", "종수"];
+
+async function run() {
+  await connect();
+  await send("Runtime.enable");
+  await send("Page.enable");
+  await send("Emulation.setDeviceMetricsOverride", { width: 393, height: 700, deviceScaleFactor: 3, mobile: true });
+  await send("Page.addScriptToEvaluateOnNewDocument", { source: `{ const Real = Date, fixed = new Real("${TODAY}T12:00:00").getTime();
+    Date = class extends Real { constructor(...a) { a.length ? super(...a) : super(fixed); } static now() { return fixed; } }; }` });
+  await send("Page.navigate", { url: pathToFileURL(page).href });
+  for (let i = 0; i < 100; i++) { await sleep(100); if (await js(`document.readyState !== "loading" && !!document.querySelector("#due")`).catch(() => false)) break; }
+  await sleep(200);
+
+  check("첫 화면은 홈", await visible(), ["s-home"]);
+  check("홈 이달의 우표", await js(`document.querySelectorAll("#homeStamps > details").length`), Math.min(4, (monthly.length ? monthly : D.recent).length));
+
+  await tab("month");
+  check("이달 탭", [await visible(), await rows("month"), await count("month")],
+    [D.check.length ? ["s-month", "check"] : ["s-month"], monthly.length, monthly.length]);
+
+  await tab("search");
+  check("과거검색 전체", [await count("search"), await rows("search")], [dated.length, Math.min(40, dated.length)]);
+  if (dated.length > 40) { await click("#more"); check("더 보기", await rows("search"), Math.min(80, dated.length)); }
+  const titleOnly = D.stamps.length - dated.length;
+  if (titleOnly) {
+    await click("#titles"); check("제목만 공고도 보기", await count("search"), D.stamps.length);
+    await click("#titles"); check("우표만 보기", await count("search"), dated.length);
+  }
+  const choose = (field, value) => js(`{ const e = document.getElementById("${field}"); e.value = ${JSON.stringify(String(value))}; e.dispatchEvent(new Event("change", { bubbles: true })); }`);
+  for (const y of yearsOfStamps) {
+    await choose("searchYear", y);
+    check(`${y}년 선택`, await count("search"), dated.filter(r => r["발행일"].startsWith(y)).length);
+  }
+  // 과거검색에서 고른 해가 다른 탭에 남지 않는다
+  await tab("month");
+  check("연도 선택 뒤 이달 탭", await count("month"), monthly.length);
+  await tab("plan");
+  check("연도 선택 뒤 계획 연도 버튼", await js(`document.getElementById("years").hidden`), false);
+  check("계획 연도가 가로 스크롤 없이 보임", await js(`document.getElementById("years").scrollWidth <= document.getElementById("years").clientWidth`), true);
+  await tab("search");
+  await choose("searchYear", 0);
+  check("연도 전체", await count("search"), dated.length);
+
+  for (const word of ["김", "무궁화", "APEC", "apec", "<img src=x onerror=alert(1)>", "없는우표zzz"]) {
+    await type("q", word);
+    check(`검색 ${word}`, await count("search"), dated.filter(r => has(r, STAMP, word.replace(/\s/g, ""))).length);
+  }
+  check("0건 안내", await js(`!document.querySelector("#s-search .empty").hidden`), true);
+  check("입력이 HTML로 들어가지 않음", await js(`document.querySelectorAll("main img, main script").length`), 0);
+  await type("q", "   ");
+  check("공백만 입력", await count("search"), dated.length);
+  await type("q", "");
+  await type("q", "표");
+  check("숨은 칸(정리)은 검색하지 않음", await count("search"),
+    dated.filter(r => Object.entries(r).some(([k, v]) => !["원문", "변경원문", "정리"].includes(k) && String(v).includes("표"))).length);
+  await type("q", "");
+
+  // 더 보기 뒤 다른 탭에 갔다 와도 펼친 만큼과 위치가 남는다
+  await click("#more");
+  await js(`scrollTo({ top: 2000, behavior: "instant" })`); await sleep(200);
+  await tab("plan"); await js("history.back()"); await sleep(300);
+  check("뒤로 가면 보던 곳", [await rows("search"), await js("scrollY")], [Math.min(80, dated.length), 2000]);
+  await js(`scrollTo({ top: 0, behavior: "instant" })`);
+
+  await click("#openSheet");
+  await click("#close");
+  check("닫기 버튼", await js(`document.getElementById("sheet").open`), false);
+
+  await click("#openSheet");
+  check("조건 창 열림", await js(`document.getElementById("sheet").open`), true);
+  const designer = dated.find(r => r["디자이너"])?.["디자이너"].split(",")[0].trim() || "";
+  await type("designer", designer);
+  const byDesigner = r => has(r, ["디자이너", "원화작가"], designer.replace(/\s/g, ""));
+  check("디자이너 조건", await count("search"), dated.filter(byDesigner).length);
+  await type("from", "2015"); await type("to", "2020");
+  const both = dated.filter(r => byDesigner(r) && r["발행일"] >= "2015" && r["발행일"] < "2021");
+  check("디자이너+연도 조합", await count("search"), both.length);
+  check("조건 개수 표시", await js(`document.getElementById("openSheet").textContent`), "조건 3");
+  check("결과 N건 보기", await js(`document.getElementById("apply").textContent`), `결과 ${both.length}건 보기`);
+  await click("#apply");
+  check("결과 보기로 닫기", await js(`document.getElementById("sheet").open`), false);
+  await click("#openSheet");
+  await click("#reset");
+  check("조건 모두 지우기", [await count("search"), await js(`document.getElementById("openSheet").textContent`)], [dated.length, "조건"]);
+  await type("design", "한글");
+  check("디자인 내용 조건", await count("search"), dated.filter(r => has(r, ["디자인"], "한글")).length);
+  await type("design", ""); await type("from", "2026"); await type("to", "2004");
+  check("연도 거꾸로 입력", await count("search"), 0);
+  await click("#reset");
+  await send("Input.dispatchMouseEvent", { type: "mousePressed", x: 100, y: 20, button: "left", clickCount: 1 });
+  await send("Input.dispatchMouseEvent", { type: "mouseReleased", x: 100, y: 20, button: "left", clickCount: 1 });
+  check("바깥 눌러 닫기", await js(`document.getElementById("sheet").open`), false);
+
+  await tab("plan");
+  for (let i = 0; i < D.planYears.length; i++) {
+    const p = D.planYears[i];
+    await click(`#years button:nth-child(${i + 1})`);
+    check(`계획 ${p["연도"]}`, await js(`[document.querySelectorAll("#s-plan .plan").length, document.querySelector("#s-plan .plan h2").firstChild.textContent,
+      document.querySelectorAll("#s-plan .plan ol li").length]`), [1, `${p["연도"]}년 기념우표`, p["항목"].length]);
+  }
+
+  // 통합 검색: 어느 탭에서든 날짜도장 결과 수가 보이고 누르면 간다
+  await tab("search"); await type("q", "돈암서원");
+  const donam = D.postmarks.filter(r => r["이름"].includes("돈암서원")).length;
+  check("검색 분류 줄", await js(`[...document.querySelectorAll("#found button")].map(b => b.textContent)[2]`), `날짜도장 ${donam}`);
+  await click("#found button:nth-child(3)"); await sleep(100);
+  check("날짜도장 결과로 이동", [await js("location.hash"), (await visible()).filter(i => i !== "s-home").length], ["#marks", 1]);
+  await type("q", "");
+
+  await tab("marks");
+  check("날짜도장 칸은 하나만", await visible(), ["s-marks"]);
+  await click("#markTabs button:nth-child(3)");
+  check("지난 날짜도장 칸", await visible(), ["s-past"]);
+  check("날짜도장 지금·지난", [await count("marks"), await count("past"), await rows("past")], [current.length, past.length, Math.min(40, past.length)]);
+  check("상시 도장", [await count("always"), await rows("always")], [always.length, Math.min(10, always.length)]);
+  for (const [word, want] of [["상시", always.length], ["9999-12", 0]]) {
+    await type("q", word);
+    check(`상시 도장 검색 ${word}`, (await count("always")) >= want && (want > 0 || (await count("always")) === 0), true);
+  }
+  await type("q", "");
+  await click("#markTabs button:nth-child(2)");
+  check("9999년이 화면에 안 나옴", await js(`document.querySelector("main").textContent.includes("9999")`), false);
+  await click("#markTabs button:nth-child(3)");
+  const pick = (field, value) => js(`{ const e = document.getElementById("${field}"); e.value = "${value}"; e.dispatchEvent(new Event("change")); }`);
+  const inCn = r => r["지역"] === "전국" || (r["지역"] || "").split(", ").includes("충남");  // 시·도를 고르면 전국 포함
+  await pick("markArea", "충남"); await pick("markYear", "2020");
+  check("지난 도장 지역+연도", await count("past"), past.filter(r => inCn(r) && (r["시작"] || r["공고일"]).startsWith("2020")).length);
+  await tab("all"); await tab("marks");
+  check("고른 지역·연도 유지", await js(`[document.getElementById("markArea").value, document.getElementById("markYear").value]`), ["충남", "2020"]);
+  await pick("markArea", ""); await pick("markYear", "0");
+  if (past.length > 40) { await click("#morePast"); check("지난 더 보기", await rows("past"), Math.min(80, past.length)); }
+
+  await js(`scrollTo({ top: 3000, behavior: "instant" })`); await sleep(200);
+  check("맨 위로 보임", await js(`!document.getElementById("top").hidden`), true);
+  await click("#top"); await sleep(1500);
+  check("맨 위로 동작", await js(`[scrollY, document.getElementById("top").hidden]`), [0, true]);
+
+  for (const [selector, hash] of [['h2 a[href="#marks"]', "#marks"], ['h2 a[href="#month"]', "#month"],
+    ['#homeLinks a:nth-child(1)', "#plan"], ['#homeLinks a:nth-child(2)', "#marks"], ['#homeLinks a:nth-child(3)', "#search"]]) {
+    await tab("all");
+    if (selector.startsWith("h2")) await click("#s-home " + selector); else await click(selector);
+    await sleep(100);
+    check(`홈 바로 가기 ${selector}`, await js("location.hash"), hash);
+  }
+  await js("history.back()"); await sleep(200);
+  check("뒤로 가기", [await js("location.hash"), await visible()], ["#all", ["s-home"]]);
+  check("JS 오류", errors, []);
+}
+
+try { await run(); }
+catch (e) { failed++; console.log("실패(중단):", e.message); }
+finally {
+  if (ws?.readyState === 1) await send("Browser.close").catch(() => {});
+  else child.kill();
+  await sleep(500);
+  if (!process.env.UI_PROFILE) try { rmSync(profile, { recursive: true, force: true }); } catch {}
+}
+console.log(`통과 ${passed}, 실패 ${failed}, 기준일 ${TODAY}`);
+process.exit(failed ? 1 : 0);

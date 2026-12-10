@@ -1,6 +1,7 @@
 {
  "name": "우표 안내 (비공식)",
  "short_name": "우표 안내",
+ "id": "/",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",

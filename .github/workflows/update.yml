@@ -1,0 +1,51 @@
+# 월·목 12시(한국)에 새 공고를 모아 시험을 통과하면 화면을 갱신한다. 손으로도 실행할 수 있다.
+name: update
+on:
+  schedule:
+    - cron: "0 3 * * 1,4"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [src/**, .github/workflows/update.yml]
+permissions:
+  contents: write
+  pages: write
+concurrency:
+  group: update
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      # 받은 공고는 다시 요청하지 않는다. 실패해도 받은 만큼은 남긴다.
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/kr-stamp-cache
+          key: stamp-${{ github.run_id }}
+          restore-keys: stamp-
+      - run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install -q mcp==2.3.0 olefile==0.47
+      - name: 수집·시험·올리기
+        working-directory: src/page
+        env:
+          STAMP_SITE: ${{ github.workspace }}
+          EDGE: /usr/bin/google-chrome
+          TZ: Asia/Seoul
+        run: |
+          git config user.name stamp-update
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          "$RUNNER_TEMP/venv/bin/python" -B update.py
+      # GITHUB_TOKEN으로 올린 커밋은 Pages를 다시 만들지 않을 수 있어 직접 요청한다
+      - run: gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        if: always()
+        with:
+          path: ~/kr-stamp-cache
+          key: stamp-${{ github.run_id }}
