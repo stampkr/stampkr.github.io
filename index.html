@@ -137,6 +137,13 @@ html { scroll-padding: 64px 0 80px; }
 <div class="list" id="homeLinks"></div>
 </div>
 
+<section data-view="go" id="s-go">
+<h2>갈 날 <b></b></h2>
+<p class="hint">우표 발행일과 날짜도장 첫날·마지막 날을 날짜순으로 모았습니다. 공고가 난 것만 나오며, 우편관서 개국·영업 종료일은 아직 없습니다.</p>
+<div class="list"></div>
+<p class="hint empty" hidden>앞으로 정해진 날이 없습니다.</p>
+</section>
+
 <section data-view="month" id="s-month">
 <h2>이달의 우표 <b></b></h2>
 <div class="list"></div>
@@ -193,6 +200,7 @@ html { scroll-padding: 64px 0 80px; }
 
 <nav aria-label="메뉴">
 <a href="#all"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>전체</a>
+<a href="#go"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>갈 날</a>
 <a href="#month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5z" stroke-dasharray="2.2 1.8"/><path d="M8 15l3-4 2 2.5 1.5-2L17 15z"/></svg>이달</a>
 <a href="#search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/></svg>과거검색</a>
 <a href="#plan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v16H4zM4 10h16M8 3v4M16 3v4M8 14h3M13 14h3M8 18h3"/></svg>발행계획</a>
@@ -217,7 +225,7 @@ html { scroll-padding: 64px 0 80px; }
 const DATA = JSON.parse(document.getElementById("data").textContent);
 const $ = id => document.getElementById(id);
 const IDS = ["q", "designer", "design", "from", "to"];
-const VIEWS = ["all", "month", "search", "plan", "marks"];
+const VIEWS = ["all", "go", "month", "search", "plan", "marks"];
 const DAY = 86400000, now = new Date(), thisYear = now.getFullYear();
 const today = Date.UTC(thisYear, now.getMonth(), now.getDate());
 const utc = s => { const [y, m, d] = s.split("-").map(Number); return Date.UTC(y, m - 1, d); };
@@ -384,6 +392,29 @@ const marks = [...open.values()].filter(r => !lasting(r)).sort((a, b) => markKey
 const always = [...open.values()].filter(lasting).sort((a, b) => b["시작"].localeCompare(a["시작"]));
 const pastMarks = DATA.postmarks.filter(r => !r["끝"] || utc(r["끝"]) < today);
 const planYears = DATA.planYears;
+// 소인 받으러 갈 날: 발행일, 도장 첫날·마지막 날
+const todayIso = new Date(today).toISOString().slice(0, 10);
+const issues = DATA.recent.filter(r => r["발행일"] >= todayIso);
+const events = [
+  ...issues.map(r => ({ date: r["발행일"], kind: "발행", stamp: r })),
+  ...planYears.flatMap(p => p["항목"].filter(i => i["날짜"] >= todayIso && !issues.some(r => r["발행일"] === i["날짜"])).map(i => ({ date: i["날짜"], kind: "발행", plan: i }))),
+  ...marks.flatMap(r => {
+    const first = r["시작"] >= todayIso, last = r["끝"] !== "9999-12-31" && r["끝"] >= todayIso;
+    if (first && last && r["시작"] === r["끝"]) return [{ date: r["시작"], kind: "하루", mark: r }];
+    return [...(first ? [{ date: r["시작"], kind: "첫날", mark: r }] : []), ...(last ? [{ date: r["끝"], kind: "마지막", mark: r }] : [])];
+  })
+].sort((a, b) => a.date.localeCompare(b.date));
+function goCard(e) {
+  const left = Math.round((utc(e.date) - today) / DAY), when = left ? `D-${left}` : "오늘";
+  if (e.plan) return row(short(e.date), "발행", left ? "" : "urgent", e.plan["내역"], `${week(e.date)}요일 · 발행계획`, when, "plain")[0];
+  const box = e.mark ? markCard(e.mark) : stampCard(e.stamp);
+  const side = box.querySelector(".when");
+  side.className = "when " + (left ? "soft" : "urgent");
+  side.querySelector("b").textContent = short(e.date);
+  side.querySelector("small").textContent = e.kind;
+  add(box.querySelector(".title"), "span", when, "tag plain");
+  return box;
+}
 const monthStart = `${thisYear}-${String(now.getMonth() + 1).padStart(2, "0")}-01`;
 const monthly = DATA.recent.filter(r => r["발행일"] >= monthStart);
 const stampYears = [...new Set(DATA.stamps.map(r => yearOf(r["발행일"])).filter(Boolean))].sort((a, b) => b - a);
@@ -444,7 +475,7 @@ function home() {
   $("homeStamps").replaceChildren(...(monthly.length ? monthly : DATA.recent).slice(0, 4).map(stampCard));
   const plan = planYears.find(p => p["연도"] === thisYear);
   const left = plan ? plan["항목"].filter(i => i["날짜"] && utc(i["날짜"]) > today).length : 0;
-  const links = [["#plan", `${thisYear}년 발행계획`, plan ? left ? `남은 발행 ${left}건` : `계획 ${plan["항목"].length}건` : ""],
+  const links = [["#go", "갈 날 (발행일·도장 첫날·마지막 날)", `${events.length}건`], ["#plan", `${thisYear}년 발행계획`, plan ? left ? `남은 발행 ${left}건` : `계획 ${plan["항목"].length}건` : ""],
     ["#marks", "날짜도장", `지금·예정 ${marks.length}건 · 상시 ${always.length}건`], ["#search", "과거 우표 검색", stampYears.length ? `${stampYears[stampYears.length - 1]}~${stampYears[0]}년` : ""]];
   $("homeLinks").replaceChildren(...links.map(([href, text, note]) => {
     const a = document.createElement("a");
@@ -462,10 +493,12 @@ function show() {
   const v = view(), filtering = IDS.some(id => $(id).value.trim()), brief = v === "all" && !filtering;
   const inArea = r => !area || (r["지역"] ? r["지역"].split(", ").includes(area) || (r["지역"] === "전국" && !["해외", "미확인"].includes(area)) : area === "미확인");
   const inYear = r => !markYear || yearOf(r["시작"] || r["공고일"]) === markYear;
-  const own = v === "marks";  // 지역·연도 선택은 날짜도장 탭에만 건다
+  const own = v === "marks";  // 지역·연도 선택은 날짜도장 탭에만 건다(갈 날은 지역만)
   const found = marks.filter(r => ok(r, yearOf(r["시작"])));
   const now_ = own ? found.filter(inArea) : found;
   fill("marks", now_, markCard, Infinity);
+  const going = events.filter(e => { const r = e.mark || e.stamp || e.plan; return ok(r, yearOf(e.date)) && (!e.mark || v !== "go" || inArea(r)); });
+  fill("go", going, goCard, Infinity);
   const month = monthly.filter(r => ok(r, yearOf(r["발행일"])));
   fill("month", month, stampCard, Infinity);
 
@@ -499,10 +532,10 @@ function show() {
   $("searchYear").value = picked;
 
   $("s-home").hidden = !brief;
-  for (const s of document.querySelectorAll("[data-view]")) s.hidden = brief || (v !== "all" && s.dataset.view !== v);
+  for (const s of document.querySelectorAll("[data-view]")) s.hidden = brief || (v === "all" ? s.dataset.view === "go" : s.dataset.view !== v);
   // 통합 검색에서는 빈 구역을 접는다(모두 비면 안내를 남긴다)
   if (v === "all" && filtering) {
-    const sections = [...document.querySelectorAll("section[data-view]")];
+    const sections = [...document.querySelectorAll('section[data-view]:not([data-view="go"])')];
     if (sections.some(s => s.querySelector(".list").childElementCount)) for (const s of sections) s.hidden = !s.querySelector(".list").childElementCount;
   }
   // 날짜도장 탭은 셋 중 하나만. 검색 중 고른 칸이 비면 결과가 있는 칸을 보여준다.
@@ -512,15 +545,15 @@ function show() {
   if (v === "marks") for (const k in sizes) $("s-" + k).hidden = k !== sub;
   chips("markTabs", [["marks", `지금·곧 ${sizes.marks}`], ["always", `상시 ${sizes.always}`], ["past", `지난 ${sizes.past}`]], sub,
     k => { markSub = k; tapped = true; show(); scrollTo(0, 0); });
-  $("markPicks").hidden = v !== "marks";
+  $("markPicks").hidden = v !== "marks" && v !== "go";
   $("clearPicks").hidden = !area && !markYear;
-  $("markYear").hidden = sub === "marks";  // 지금·곧 쓰는 것은 연도를 고를 일이 없다
+  $("markYear").hidden = v === "go" || sub === "marks";  // 지금·곧 쓰는 것은 연도를 고를 일이 없다
   if (!DATA.check.length || filtering) $("check").hidden = true;
   const used = IDS.slice(1).filter(id => $(id).value.trim()).length;
   $("openSheet").textContent = used ? `조건 ${used}` : "조건";
   $("openSheet").classList.toggle("on", used > 0);
   // 항목이 없는 계획 카드도 1건으로 센다
-  const count = { month: month.length, search: hits.length, plan: planned.reduce((n, [, items]) => n + (items.length || 1), 0), marks: now_.length + lasts.length + old.length };  // 지금 탭의 결과 수
+  const count = { go: going.length, month: month.length, search: hits.length, plan: planned.reduce((n, [, items]) => n + (items.length || 1), 0), marks: now_.length + lasts.length + old.length };  // 지금 탭의 결과 수
   // 분류 칸: 그 탭에 가면 걸리는 선택까지 반영한다
   const there = { month: month.length, plan: count.plan,
     search: DATA.stamps.filter(r => (withTitles || r["발행일"]) && (!picked || yearOf(r["발행일"] || r["공고일"]) === picked) && ok(r, yearOf(r["발행일"] || r["공고일"]))).length,

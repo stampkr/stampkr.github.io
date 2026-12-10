@@ -230,12 +230,21 @@ async function run() {
   check("맨 위로 동작", await js(`[scrollY, document.getElementById("top").hidden]`), [0, true]);
 
   for (const [selector, hash] of [['h2 a[href="#marks"]', "#marks"], ['h2 a[href="#month"]', "#month"],
-    ['#homeLinks a:nth-child(1)', "#plan"], ['#homeLinks a:nth-child(2)', "#marks"], ['#homeLinks a:nth-child(3)', "#search"]]) {
+    ['#homeLinks a:nth-child(1)', "#go"], ['#homeLinks a:nth-child(2)', "#plan"], ['#homeLinks a:nth-child(3)', "#marks"], ['#homeLinks a:nth-child(4)', "#search"]]) {
     await tab("all");
     if (selector.startsWith("h2")) await click("#s-home " + selector); else await click(selector);
     await sleep(100);
     check(`홈 바로 가기 ${selector}`, await js("location.hash"), hash);
   }
+  // 갈 날: 오늘 이후의 발행일·도장 첫날·마지막 날이 날짜순으로 나온다
+  await tab("go");
+  const dates = await js('[...document.querySelectorAll("#s-go .when b")].map(e => e.textContent)');
+  const ahead = D.marks.concat(D.postmarks).filter(r => r["끝"] !== "9999-12-31" && r["끝"] >= TODAY);
+  check("갈 날 있음", dates.length >= (ahead.length ? 1 : 0), true);
+  const order = dates.map(d => d.split(".").map(Number)).map(([m, d]) => (m < Number(TODAY.slice(5, 7)) ? 12 : 0) * 100 + m * 100 + d);
+  check("갈 날 날짜순", order, [...order].sort((a, b) => a - b));
+  check("갈 날만 보임", await visible(), ["s-go"]);
+  await tab("all"); await tab("search");
   await js("history.back()"); await sleep(200);
   check("뒤로 가기", [await js("location.hash"), await visible()], ["#all", ["s-home"]]);
   check("JS 오류", errors, []);

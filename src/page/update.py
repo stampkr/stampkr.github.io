@@ -55,7 +55,13 @@ def update(push):
         return say(f"올리지 않고 끝냄: {after}")
     if run("git", "status", "--porcelain", "--", "index.html", cwd=SITE):
         run("git", "commit", "-m", f"자료 자동 갱신 {datetime.now():%Y-%m-%d}", "--", "index.html", cwd=SITE)
-    run("git", "push", "origin", "main", cwd=SITE)
+    try:
+        run("git", "push", "origin", "main", cwd=SITE)
+    except RuntimeError:
+        run("git", "fetch", "origin", "main", cwd=SITE)
+        if os.environ.get("GITHUB_ACTIONS") and run("git", "rev-list", "--count", "HEAD..origin/main", cwd=SITE).strip() != "0":
+            return say("그사이 새 코드가 올라왔습니다. 대기 중인 실행이 이어서 갱신합니다.")
+        raise
     say(f"올림: {after}")
 
 
