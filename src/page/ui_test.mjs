@@ -135,6 +135,11 @@ async function run() {
     check(`검색 ${word}`, await count("search"), dated.filter(r => has(r, STAMP, word.replace(/\s/g, ""))).length);
   }
   check("0건 안내", await js(`!document.querySelector("#s-search .empty").hidden`), true);
+  // 액면 쉼표 유무는 결과가 같고, '1월'은 11월에 걸리지 않는다
+  await type("q", "1000원"); const noComma = await count("search");
+  await type("q", "1,000원"); check("액면 쉼표 유무", await count("search"), noComma);
+  await type("q", "2026년 1월");
+  check("1월 검색", await count("search"), dated.filter(r => r["발행일"].startsWith("2026-01")).length);
   check("입력이 HTML로 들어가지 않음", await js(`document.querySelectorAll("main img, main script").length`), 0);
   await type("q", "   ");
   check("공백만 입력", await count("search"), dated.length);

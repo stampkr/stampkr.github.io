@@ -23,7 +23,7 @@
 }
 * { box-sizing: border-box; }
 body { margin: 0; padding-bottom: calc(76px + env(safe-area-inset-bottom)); font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
-  font-size: 15px; line-height: 1.5; letter-spacing: -.01em; -webkit-font-smoothing: antialiased;
+  font-size: 16px; line-height: 1.5; letter-spacing: -.01em; -webkit-font-smoothing: antialiased;
   color: var(--ink); background: var(--bg); word-break: keep-all; overflow-wrap: anywhere; -webkit-text-size-adjust: 100%; }
 input, button { font-family: inherit; letter-spacing: inherit; color: inherit; }
 button { cursor: pointer; }
@@ -50,15 +50,16 @@ summary::-webkit-details-marker { display: none; }
 .row[open] > summary::after { transform: rotate(90deg); }
 .when { text-align: center; line-height: 1.25; }
 .when b { display: block; font-size: 15px; font-weight: 900; letter-spacing: -.03em; }
-.when small { display: block; color: var(--sub); font-size: 11.5px; }
+.when small { display: block; color: var(--sub); font-size: 13px; }
 .when.urgent { padding: 5px 0; border-radius: 10px; background: var(--red); color: #fff; } .when.urgent small { color: #fff; }
 .when.soft { padding: 5px 0; border-radius: 10px; background: var(--soft); color: var(--deep); } .when.soft small { color: var(--deep); }
-.title { display: block; font-size: 15.5px; font-weight: 800; line-height: 1.4; letter-spacing: -.03em; }
-.meta { display: block; color: var(--sub); font-size: 13px; }
-.tag { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 9px; font-size: 11.5px; font-weight: 800; vertical-align: 1px; background: var(--soft); color: var(--deep); }
+.title { display: block; font-size: 16.5px; font-weight: 800; line-height: 1.4; letter-spacing: -.03em; }
+.meta { display: block; color: var(--sub); font-size: 14px; }
+.tag { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 9px; font-size: 12.5px; font-weight: 800; vertical-align: 1px; background: var(--soft); color: var(--deep); }
 .tag.plain { background: var(--gray); color: var(--sub); } .tag.warn { background: var(--amber); color: var(--amberInk); }
-.body { padding: 4px 14px 8px 72px; font-size: 14px; }
-.body a { display: inline-block; min-height: 44px; padding: 11px 0; color: var(--deep); font-weight: 800; }
+.body { padding: 4px 14px 8px 72px; font-size: 15px; }
+.body a { display: inline-block; min-height: 44px; margin-right: 18px; padding: 11px 0; color: var(--deep); font-weight: 800; }
+.body a.report { color: var(--sub); }
 dl { display: grid; grid-template-columns: 5em 1fr; gap: 4px 8px; margin: 0; }
 dt { color: var(--sub); } dd { margin: 0; }
 .plan { padding: 2px 14px 10px; }
@@ -70,7 +71,7 @@ dt { color: var(--sub); } dd { margin: 0; }
 .history summary { min-height: 44px; padding: 12px 0; font-weight: 800; }
 .history summary::after { content: " ▾"; }
 .history ul, .notes ul { margin: 0; padding-left: 16px; } li { padding: 3px 0; }
-.history a, .notes a { color: var(--ink); }
+.history a, .notes a { display: inline-block; min-height: 44px; padding: 11px 0; color: var(--ink); }
 .notes { margin-top: 12px; padding: 0 14px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
 .notes summary { min-height: 44px; padding: 12px 0; font-weight: 800; }
 .chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; scrollbar-width: none; }
@@ -81,18 +82,18 @@ dt { color: var(--sub); } dd { margin: 0; }
 .picks select { flex: 1; min-width: 0; min-height: 44px; padding: 0 12px; font: inherit; font-size: 16px; font-weight: 800; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
 #clearPicks { flex: none; min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); font-size: 14px; font-weight: 800; }
 #years { display: grid; grid-template-columns: repeat(5, 1fr); overflow: visible; }
-#years button { padding: 0 2px; }
+#years button { padding: 0 1px; font-size: 13px; white-space: nowrap; letter-spacing: -.05em; }
 .chips button { flex: none; min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 20px; background: var(--card); font-size: 13.5px; font-weight: 800; }
 .chips button[aria-pressed="true"] { background: var(--deep); border-color: var(--deep); color: var(--on); }
 .go { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 52px; padding: 10px 14px; color: var(--ink); text-decoration: none; font-weight: 800; }
 .go small { color: var(--sub); font-weight: 400; }
 .btn { width: 100%; min-height: 46px; margin-top: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); font-size: 15px; font-weight: 800; }
 .btn.main { background: var(--deep); border-color: var(--deep); color: var(--on); }
-.hint { margin: 8px 2px 0; color: var(--sub); font-size: 13px; }
+.hint { margin: 8px 2px 0; color: var(--sub); font-size: 14px; }
 .alert { margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: var(--amber); color: var(--amberInk); }
-footer { padding-top: 20px; color: var(--sub); font-size: 12.5px; } footer a { display: inline-block; min-height: 44px; padding: 12px 0; color: var(--deep); }
+footer { padding-top: 20px; color: var(--sub); font-size: 13.5px; } footer a { display: inline-block; min-height: 44px; padding: 12px 0; color: var(--deep); }
 nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; display: flex; padding-bottom: env(safe-area-inset-bottom); background: var(--card); border-top: 1px solid var(--line); }
-nav a { flex: 1; display: grid; justify-items: center; gap: 2px; min-height: 58px; padding: 8px 0 6px; color: var(--sub); text-decoration: none; font-size: 11.5px; font-weight: 800; }
+nav a { flex: 1; display: grid; justify-items: center; gap: 2px; min-height: 58px; padding: 8px 0 6px; color: var(--sub); text-decoration: none; font-size: 13px; font-weight: 800; }
 nav a[aria-current] { color: var(--deep); }
 nav svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 #top { position: fixed; right: 12px; bottom: calc(70px + env(safe-area-inset-bottom)); z-index: 6; width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 22px; background: var(--card); box-shadow: 0 2px 8px rgba(0, 0, 0, .15); font-size: 18px; }
@@ -115,7 +116,7 @@ html { scroll-padding: 64px 0 80px; }
 <body>
 <header><div class="wrap">
 <h1><span aria-hidden="true">우</span>우표 안내</h1>
-<form id="bar" role="search"><input id="q" type="search" enterkeyhint="search" aria-label="우표·발행계획·날짜도장 통합 검색" placeholder="우표·날짜도장 통합 검색" autocomplete="off"></form>
+<form id="bar" role="search"><input id="q" type="search" enterkeyhint="search" aria-label="우표·발행계획·날짜도장 통합 검색" placeholder="우표·도장 검색" autocomplete="off"></form>
 <button type="button" id="openSheet">조건</button>
 </div></header>
 
@@ -185,7 +186,7 @@ html { scroll-padding: 64px 0 80px; }
 <details class="notes" id="check" data-view="month" hidden><summary></summary><ul></ul></details>
 <footer><strong>비공식 화면입니다.</strong> 우정사업본부와 무관한 개인이 공개 공고를 자동으로 정리해 틀리거나 빠질 수 있으니 원문을 확인하세요. <span id="built"></span><br>
 출처: <a href="https://www.koreapost.go.kr/user/bbs/kpost/96/280/bbsDataList.do?pSiteIdx=155" target="_blank" rel="noopener">우표발행공고</a> · <a href="https://www.koreapost.go.kr/user/bbs/kpost/97/281/bbsDataList.do?pSiteIdx=155" target="_blank" rel="noopener">날짜도장사용공고</a> · <a href="https://stamp.epost.go.kr" target="_blank" rel="noopener">한국우표포털</a><br>
-<a href="https://github.com/stampkr/stampkr.github.io/issues" target="_blank" rel="noopener">오류 신고·삭제 요청</a> (GitHub 계정 필요, 쓴 글은 공개됩니다)</footer>
+<a href="https://docs.google.com/forms/d/e/1FAIpQLSd0GozPhQIs2qhMzL83CsLR7qxO1Ahfmlj6ArzFsycKdqWFvA/viewform" target="_blank" rel="noopener">의견 보내기 · 오류 신고 · 삭제 요청 (로그인 없음)</a></footer>
 </main>
 
 <button type="button" id="top" aria-label="맨 위로" hidden>↑</button>
@@ -226,15 +227,16 @@ const short = s => s.slice(5).split("-").map(Number).join(".");
 const won = v => /^[\d,]+$/.test(v || "") ? v + "원" : v || "";
 const briefWon = v => (v || "").split(/원\s*[,/]|\s\/\s|,\s+/).length > 2 ? "여러 액면" : won(v);
 const clean = name => name.replace(/^\s*우정사업본부\s*(공고|고시)\s*제?\s*[\d호-]+\s*[(（](.*?)[)）]?\s*$/, "$2") || name;
-const squash = s => (s || "").replace(/\s/g, "").toLowerCase();
+const plain = s => (s || "").replace(/(\d),(?=\d{3}(?!\d))/g, "$1");  // 1,000 → 1000
+const squash = s => plain(s).replace(/\s/g, "").toLowerCase();
 // 금액의 쉼표(2,000)는 '또는'으로 보지 않는다. 날짜의 앞 0(12.04)은 뗀다.
-const groupsOf = q => q.replace(/(\d),(?=\d{3})/g, "$1\u0002").split(/[,，、]/).filter(g => g.trim())
-  .map(g => g.replace(/\u0002/g, ",").replace(/(\d{4}\.)0?(\d{1,2}\.)0?(?=\d)/g, "$1$2"));
+const groupsOf = q => plain(q).split(/[,，、]/).filter(g => g.trim())
+  .map(g => g.replace(/(\d{4}\.)0?(\d{1,2}\.)0?(?=\d)/g, "$1$2"));
 function match(text, query) {
   if (!query) return true;
   const groups = groupsOf(query);
   const t = squash(text);
-  return !groups.length || groups.some(g => g.trim().split(/\s+/).every(w => t.includes(w.toLowerCase())));
+  return !groups.length || groups.some(g => g.trim().split(/\s+/).every(w => /^\d{1,2}[월일]$/.test(w) ? new RegExp("(^|\\D)" + w).test(t) : t.includes(w.toLowerCase())));  // '1월'이 11월에 걸리지 않게
 }
 const texts = new WeakMap();
 function textOf(r, extra) {
@@ -242,7 +244,7 @@ function textOf(r, extra) {
   if (text !== undefined) return text;
   // 칸 사이는 \u0001로 나눠 두 칸에 걸쳐 일치하지 않게 한다. 화면 표기(500원, 2026.12.4)로도 찾는다.
   const dates = ["발행일", "시작", "끝"].map(k => r[k] && r[k] !== FOREVER && /^\d{4}-/.test(r[k]) ? `${day(r[k])} ${r[k].slice(0, 4)}년 ${Number(r[k].slice(5, 7))}월 ${Number(r[k].slice(8))}일` : "");
-  text = squash([...Object.entries(r).filter(([k]) => !["원문", "변경원문", "정리"].includes(k)).map(([, v]) => v === FOREVER ? "상시 계속" : v), won(r["액면"]), won(r["액면"]).replace(/(\d),(?=\d{3})/g, "$1"), ...dates, extra].join("\u0001"));
+  text = squash([...Object.entries(r).filter(([k]) => !["원문", "변경원문", "정리"].includes(k)).map(([, v]) => v === FOREVER ? "상시 계속" : v), won(r["액면"]), ...dates, extra].join("\u0001"));
   texts.set(r, text);
   return text;
 }
@@ -278,19 +280,41 @@ function row(big, small, tone, title, meta, tag, tagTone) {
   add(mid, "span", meta, "meta");
   return [box, add(box, "div", "", "body")];
 }
-function table(body, pairs, url) {
+const FORM = "https://docs.google.com/forms/d/e/1FAIpQLSd0GozPhQIs2qhMzL83CsLR7qxO1Ahfmlj6ArzFsycKdqWFvA/viewform";
+// 어느 항목인지 설문에 미리 적어 둔다(번호는 설문 문항 번호)
+const report = (screen, what) => FORM + "?" + new URLSearchParams({ usp: "pp_url", "entry.989476994": "잘못된 정보", "entry.574993868": screen, "entry.279575436": `[${what}] ` });
+function outside(parent, href, text, cls) {
+  const a = add(parent, "a", text, cls);
+  a.href = href; a.target = "_blank"; a.rel = "noopener";
+  return a;
+}
+function table(body, pairs, url, about) {
   const dl = add(body, "dl");
   for (const [k, v] of pairs) if (v && v !== "-") { add(dl, "dt", k); add(dl, "dd", v); }
   link(body, url, "공고 원문 보기");
+  if (about) outside(body, report(...about), "틀린 정보 알리기", "report");
 }
 const changed = new Map(DATA.stamps.filter(r => r["변경원문"]).map(r => [r["이름"] + "|" + r["발행일"], r]));
+function maps(body, offices, area) {
+  const list = (offices || "").split(/\s*,\s*/).filter(Boolean);
+  if (!list.length || list.length > 3 || area === "해외" || /전국|\d+개| 등 /.test(offices)) return;
+  const sido = area && area !== "전국" && !area.includes(",") ? area + " " : "";
+  for (const office of list) {
+    let name = office.replace(/\(취\)/g, "우편취급국").replace(/\*/g, "").trim();
+    if (!/우체국|취급국|박물관/.test(name)) name += "우체국";
+    const q = encodeURIComponent(sido + name);
+    outside(body, "https://map.naver.com/p/search/" + q, name + " 네이버지도", "map");
+    outside(body, "https://map.kakao.com/link/search/" + q, "카카오맵", "map");
+  }
+}
 function stampCard(r) {
   const date = r["발행일"], posted = r["공고일"] || "";
   const change = changed.get(r["이름"] + "|" + date);
   const meta = [briefWon(r["액면"]), r["디자이너"]].filter(v => v && v !== "-").join(" · ");
   const [box, body] = row(date ? short(date) : "공고", date ? `${date.slice(0, 4)} ${week(date)}` : posted.slice(0, 4), "",
     clean(r["이름"]), date ? meta : "원문 확인 · 공고 " + posted, change ? "변경" : "", "warn");
-  table(body, [["발행일", date && day(date)], ...["종수", "액면", "발행량", "디자인", "디자이너", "원화작가", "우표번호", "공고번호"].map(k => [k, k === "액면" ? won(r[k]) : r[k]])], r["원문"]);
+  table(body, [["발행일", date && day(date)], ...["종수", "액면", "발행량", "디자인", "디자이너", "원화작가", "우표번호", "공고번호"].map(k => [k, k === "액면" ? won(r[k]) : r[k]])], r["원문"],
+    ["우표 (이달·과거검색)", `${clean(r["이름"])} · ${date || posted}`]);
   if (change) {
     add(body, "p", "뒤에 나온 공고에서 내용이 바뀌었을 수 있습니다.", "hint");
     link(body, change["변경원문"], "변경 공고 확인 (" + change["변경공고"] + ")");
@@ -309,7 +333,9 @@ function markCard(r) {
   else if (left <= 1) { big = left ? "내일" : "오늘"; small = "마감"; tone = "urgent"; }
   const [box, body] = row(big, small, tone, clean(r["이름"]),
     r["시작"] ? `${r["지역"] ? (r["지역"].includes(",") ? "여러 시·도" : r["지역"]) + " · " : ""}${day(r["시작"])} ~ ${until(r)}` : "원문 확인 · 공고 " + (r["공고일"] || ""), "", "");
-  table(body, [["사용기간", r["시작"] && `${day(r["시작"])} ~ ${r["끝"] === FOREVER ? "계속" : day(r["끝"])}`], ...["지역", "구분", "사용관서", "디자이너", "공고번호"].map(k => [k, r[k]])], r["원문"]);
+  table(body, [["사용기간", r["시작"] && `${day(r["시작"])} ~ ${r["끝"] === FOREVER ? "계속" : day(r["끝"])}`], ...["지역", "구분", "사용관서", "디자이너", "공고번호"].map(k => [k, r[k]])], r["원문"],
+    ["날짜도장", `${clean(r["이름"])} · ${r["시작"] || r["공고일"]}`]);
+  maps(body, r["사용관서"], r["지역"]);
   return box;
 }
 function planCard([plan, items]) {
@@ -428,6 +454,9 @@ function home() {
     add(a, "small", note + " ›");
     return a;
   }));
+  const say = outside($("homeLinks"), FORM, "", "go");
+  add(say, "span", "의견 보내기 · 틀린 곳 알리기");
+  add(say, "small", "로그인 없이 ›");
 }
 function show() {
   const v = view(), filtering = IDS.some(id => $(id).value.trim()), brief = v === "all" && !filtering;

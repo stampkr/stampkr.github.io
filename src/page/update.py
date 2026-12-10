@@ -37,7 +37,7 @@ def say(text):
 def run(*args, cwd=HERE):
     # 창이 없는 실행에서 로그인 창을 기다리며 멈추지 않게 한다
     env = os.environ | {"PYTHONUTF8": "1", "GIT_TERMINAL_PROMPT": "0", "GCM_INTERACTIVE": "never"}
-    p = subprocess.run(args, cwd=cwd, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=3600)
+    p = subprocess.run(args, cwd=cwd, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=20000)  # 서버의 첫 수집은 몇 시간 걸린다
     if p.returncode:
         raise RuntimeError(f"{' '.join(map(str, args[-3:]))} 실패({p.returncode}): {(p.stdout + p.stderr)[-1500:]}")
     return p.stdout
@@ -103,6 +103,8 @@ def main():
         update("--no-push" not in sys.argv)
     except Exception as e:
         say(f"실패: {e}")
+        if os.environ.get("GITHUB_ACTIONS"):  # 서버 실행 화면 맨 위에 원인을 보여준다
+            print("::error::" + str(e).replace("%", "%25").replace("\n", "%0A")[:3000])
         page.write_bytes(previous)  # 배포본은 이번 실행 전 상태로 되돌린다
         if shutil.which("msg"):  # 알림 창은 윈도에서만
             subprocess.run(["msg", "*", "우표 안내 자동 갱신에 실패했습니다. 우사사_웹페이지의 update.log를 확인하세요."], capture_output=True)

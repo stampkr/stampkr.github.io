@@ -1,7 +1,7 @@
 // 접속이 되면 새 화면, 안 되면 저장해 둔 화면을 보여준다
 const BOX = "stamp-v1";
 self.addEventListener("install", e => {
-  e.waitUntil(caches.open(BOX).then(c => c.addAll(["./", "manifest.webmanifest", "icon-180.png"])).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(BOX).then(c => c.addAll(["./", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png"])).then(() => self.skipWaiting()));
 });
 self.addEventListener("fetch", e => {
   if (e.request.method !== "GET" || new URL(e.request.url).origin !== location.origin) return;

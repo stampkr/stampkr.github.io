@@ -455,7 +455,7 @@ def main():
     records.sort(key=lambda r: r["발행일"] or r["공고일"], reverse=True)
     write(records)
     postmark_history()
-    build.write_page()
+    build.write_page(strict=False)
     parsed = sum(r["정리"] == "표" for r in records)
     print(f"공고 {count}건 → 우표 {parsed}건, 제목만 {len(records) - parsed}건, 읽기 실패 {len(failed)}건")
     for reason, n in sorted(reasons.items(), key=lambda x: -x[1]):

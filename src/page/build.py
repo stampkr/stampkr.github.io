@@ -243,7 +243,9 @@ def postmark_items(grid):
             if not designer:  # 옛 공고는 비고 칸에 적는다
                 m = re.search(r"디자이너\s*[:：]\s*([^\s,)]+)", values.get("비고", ""))
                 designer = m[1] if m else ""
-            out.append({"이름": name or values.get("구분", ""), "구분": values.get("구분", ""), "시작": start, "끝": end,
+            sort = values.get("구분", "") or ("관광우편날짜도장" if any("관광" in k and "명칭" in k for k in head)
+                                                      or (end == date.max and "디자인명칭" in head) else "")
+            out.append({"이름": name or values.get("구분", ""), "구분": sort, "시작": start, "끝": end,
                         "사용관서": next((v for k, v in values.items()
                                       if v and k.startswith(("사용관서", "사용장소")) and "변경" not in k), ""), "디자이너": designer})
     return out
@@ -331,14 +333,17 @@ def read_json(path, empty):
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else empty
 
 
-def write_page():
+def write_page(strict=True):
     """저장해 둔 자료로 index.html을 만든다. 접속하지 않는다."""
     data = read_json(LIVE, {}) | {"stamps": read_json(server.HISTORY_PATH, []),
                                   "planYears": read_json(server.HISTORY_PATH.with_name("plan_years.json"), []),
                                   "postmarks": read_json(server.HISTORY_PATH.with_name("postmarks.json"), [])}
     empty = [k for k in ("stamps", "planYears", "postmarks") if not data[k]]
     if empty:  # 자료 파일이 없으면 빈 화면으로 배포본을 덮지 않는다
-        sys.exit(f"자료가 비어 있습니다({', '.join(empty)}). 기존 화면을 그대로 둡니다.")
+        text = f"자료가 비어 있습니다({', '.join(empty)}). 기존 화면을 그대로 둡니다."
+        if strict:
+            sys.exit(text)
+        return print(text)  # 처음 모으는 중(수집 순서상 아직 없는 파일이 있다)
     for r in data.get("marks", []) + data["postmarks"]:
         r["지역"] = region(r["사용관서"], r["이름"])
     page = render(data)
@@ -400,6 +405,7 @@ def test():
     got = postmark_items({(0, 0): "관광인 명칭", (0, 1): "사용기간", (0, 2): "사용관서", (1, 0): "백련사", (1, 1): "2026.1.1.~", (1, 2): "강진",
                           (2, 0): "〃", (2, 1): "〃", (2, 2): "영암"})
     assert [(g["이름"], g["끝"], g["사용관서"]) for g in got] == [("백련사", date.max, "강진"), ("백련사", date.max, "영암")]
+    assert got[0]["구분"] == "관광우편날짜도장"
     html = ('class="seedbbsContentWrap"><table><tr><td><p>구 분</p></td><td colspan="2">웹툰</td></tr>'
             '<tr><td>발 행<br>일</td><td colspan="2">2017. 2. 10.</td></tr></table>')
     assert [(g["이름"], g["날짜"]) for t in body_tables(html) for g in issue_items(t)] == [("웹툰", date(2017, 2, 10))]
@@ -442,7 +448,7 @@ def main():
     data = live_data(issues, postmarks, check1 + check2, date.today(), failed1 + failed2)
     LIVE.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
     print(f"발행 {len(issues)}건, 날짜도장 {len(postmarks)}건, 직접 확인 {len(check1 + check2)}건, 읽기 실패 {len(failed1 + failed2)}건")
-    write_page()
+    write_page(strict=False)
 
 
 if __name__ == "__main__":
