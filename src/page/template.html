@@ -69,7 +69,8 @@ dt { color: var(--sub); } dd { margin: 0; }
 .plan ol { margin: 0; padding: 0; list-style: none; }
 .plan ol li { padding: 8px 0; border-bottom: 1px solid var(--line); font-weight: 700; }
 .plan li small { display: block; color: var(--sub); font-size: 12.5px; font-weight: 400; }
-.offices summary { min-height: 44px; padding: 12px 0; font-weight: 800; color: var(--deep); }
+.offices .head { font-weight: 800; color: var(--deep); }
+.offices summary { min-height: 44px; padding: 12px 0; }
 .offices summary::after { content: " ▾"; }
 .pick { display: flex; flex-wrap: wrap; gap: 6px; }
 .pick button { min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); font-size: 15px; }
@@ -327,19 +328,24 @@ const store = {
   get(key) { try { return new Set(JSON.parse(localStorage.getItem(key) || "[]")); } catch { return new Set(); } },
   set(key, set) { try { localStorage.setItem(key, JSON.stringify([...set])); return true; } catch { return false; } }
 };
+// 명단 표가 없는 도장은 사용관서에 적힌 곳을 쓴다. 전국·총괄국처럼 이름이 다 적히지 않은 것은 뺀다
+function named(offices) {
+  if (!offices || /전국|총괄|제외|관서|\d+\s*개| 등 /.test(offices)) return [];
+  return [...new Set(offices.split(/(?:[,·ㆍ․/、\n]|\s및\s)(?![^()]*\))/).map(s => s.replace(/\*/g, "").trim()).filter(Boolean))];
+}
 function officeList(body, r) {
-  const groups = DATA.lists[r["명단"]];
+  const names = named(r["사용관서"]), groups = DATA.lists[r["명단"]] || (names.length && { "": names });
   if (!groups) return;
   const key = `have|${r["원문"]}|${r["이름"]}|${r["시작"]}`, total = Object.values(groups).reduce((n, v) => n + v.length, 0);
-  const box = add(body, "details", "", "offices"), head = add(box, "summary");
+  const few = total <= 5;  // 몇 곳 안 되면 접지 않고 바로 보여준다
+  const box = add(body, few ? "div" : "details", "", "offices"), head = add(box, few ? "p" : "summary", "", "head");
   const label = () => { const n = store.get(key).size; head.textContent = `찍는 곳 ${total}곳${n ? ` · 가진 곳 ${n}` : ""}`; };
   label();
-  box.addEventListener("toggle", () => {
-    if (!box.open || box.children.length > 1) return;  // 펼칠 때 한 번만 만든다
-    add(box, "p", "가진 곳을 누르면 표시됩니다. 이 기기에만 저장되니 홈 화면에 추가해 쓰고, 가끔 아래 글을 복사해 보관하세요.", "hint");
+  const fill = () => {
+    add(box, "p", few ? "가진 곳을 누르면 표시됩니다(이 기기에만 저장)." : "가진 곳을 누르면 표시됩니다. 이 기기에만 저장되니 홈 화면에 추가해 쓰고, 가끔 아래 글을 복사해 보관하세요.", "hint");
     const have = store.get(key);
     for (const [office, names] of Object.entries(groups)) {
-      add(box, "h3", office);
+      if (office) add(box, "h3", office);
       const line = add(box, "div", "", "pick");
       for (const name of names) {
         const b = add(line, "button", name), id = office + "|" + name;  // 이름이 같은 우체국이 청마다 있을 수 있다
@@ -355,11 +361,11 @@ function officeList(body, r) {
     }
     const copy = (title, wanted) => {
       const lines = Object.entries(groups).map(([office, names]) => [office, names.filter(n => have.has(office + "|" + n) !== wanted)]).filter(([, v]) => v.length);
-      const text = `[${title}] ${clean(r["이름"])} (${day(r["시작"])}) 소인\n` + lines.map(([office, v]) => `${office}: ${v.join(", ")}`).join("\n");
+      const text = `[${title}] ${clean(r["이름"])} (${day(r["시작"])}) 소인\n` + lines.map(([office, v]) => (office ? office + ": " : "") + v.join(", ")).join("\n");
       const show = () => { out.hidden = false; out.value = text; out.select(); note.textContent = "아래 글을 길게 눌러 복사하세요."; };
       navigator.clipboard ? navigator.clipboard.writeText(text).then(() => { note.textContent = "복사했습니다. 카페 글에 붙여 넣으세요."; }, show) : show();
     };
-    for (const [title, text, wanted] of [["구합니다", "빠진 곳 글 복사", true], ["갖고 있습니다", "가진 곳 글 복사", false]]) {
+    for (const [title, text, wanted] of few ? [] : [["구합니다", "빠진 곳 글 복사", true], ["갖고 있습니다", "가진 곳 글 복사", false]]) {
       const b = add(box, "button", text, "btn");
       b.type = "button";
       b.addEventListener("click", () => copy(title, wanted));
@@ -367,7 +373,9 @@ function officeList(body, r) {
     const note = add(box, "p", "", "hint"), out = add(box, "textarea");
     note.setAttribute("role", "status");
     out.hidden = true; out.readOnly = true; out.rows = 6;
-  });
+  };
+  if (few) fill();
+  else box.addEventListener("toggle", () => { if (box.open && box.children.length === 1) fill(); });  // 펼칠 때 한 번만 만든다
 }
 function stampCard(r) {
   const date = r["발행일"], posted = r["공고일"] || "";

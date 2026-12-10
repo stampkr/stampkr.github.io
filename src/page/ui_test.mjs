@@ -257,6 +257,15 @@ async function run() {
     const got = [b.querySelector(".pick button").getAttribute("aria-pressed"), b.querySelector("summary").textContent.endsWith("가진 곳 1"), b.querySelectorAll(".pick button").length > 1];
     localStorage.clear(); cards.forEach(c => c.remove()); return got;
   })()`), ["true", true, true]);
+  // 한 곳짜리 도장도 찍는 곳이 바로 보이고 체크된다. 전국 총괄국처럼 이름이 없으면 만들지 않는다
+  check("한 곳 도장 찍는 곳", await js(`(() => {
+    localStorage.clear();
+    const make = offices => markCard({ "이름": "시험", "시작": "2026-01-01", "끝": "2026-01-02", "사용관서": offices, "지역": "서울", "원문": "https://www.koreapost.go.kr/x" });
+    const one = make("서울중앙*"); one.querySelector(".pick button").click();
+    const got = [one.querySelector(".offices .head").textContent, one.querySelectorAll(".offices .btn").length,
+      make("담양 및 우표전시장, 영월 (전시장, 1층)").querySelectorAll(".pick button").length, !!make("전국 총괄국 (44개 관서 제외)").querySelector(".offices")];
+    localStorage.clear(); return got;
+  })()`), ["찍는 곳 1곳 · 가진 곳 1", 0, 3, false]);
   check("JS 오류", errors, []);
 }
 
