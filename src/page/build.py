@@ -251,6 +251,32 @@ def postmark_items(grid):
     return out
 
 
+def office_list(grids, offices):
+    """사용관서의 'N개 우체국'과 곳 수가 맞는 명단 표(머리글이 지방우정청) → {청: [우체국]}. 맞는 표가 없으면 {}."""
+    want = re.search(r"(\d+)개\s*우체국", offices)
+    if not want:
+        return {}
+    found = []
+    for grid in grids:
+        rows = rows_of(grid)
+        head = [label(v) for v in rows[0]] if rows else []
+        if "서울청" not in head or "경인청" not in head:
+            continue
+        out = {}
+        for col, name in enumerate(head):
+            if not name.endswith(("청", "원")):
+                continue
+            cells = (re.sub(r"\(\s*\d+\s*\)", "", row[col]).strip() for row in rows[1:] if label(row[0]) not in ("계", "합계"))
+            names = list(dict.fromkeys(v for v in cells if v and v not in ("-", "계") and not v.isdigit()))
+            if names:
+                out[name] = names
+        found.append(out)
+    # shortcut: 공고에 적힌 숫자와 표가 몇 곳 어긋나는 일이 있어 4곳까지 같은 명단으로 본다
+    gap = lambda t: abs(sum("박물관" not in v for names in t.values() for v in names) - int(want[1]))
+    best = min(found, key=gap, default={})
+    return best if best and gap(best) <= 4 else {}
+
+
 def retry(action, tries=3, wait=3):
     """접속이 잠깐 끊기는 일이 있어 몇 번 다시 시도한다."""
     for attempt in range(1, tries + 1):
@@ -324,7 +350,7 @@ def live_data(issues, postmarks, check, today, failed=()):
 
 
 def render(data):
-    empty = {"recent": [], "marks": [], "check": [], "failed": [], "since": "", "built": "", "stamps": [], "planYears": [], "postmarks": []}
+    empty = {"recent": [], "marks": [], "check": [], "failed": [], "since": "", "built": "", "stamps": [], "planYears": [], "postmarks": [], "lists": []}
     text = json.dumps(empty | data, ensure_ascii=False).replace("<", "\\u003c")  # 글 속 </script>가 끼어들지 못하게
     return (HERE / "template.html").read_text(encoding="utf-8").replace("__DATA__", text)
 
@@ -344,6 +370,21 @@ def write_page(strict=True):
         if strict:
             sys.exit(text)
         return print(text)  # 처음 모으는 중(수집 순서상 아직 없는 파일이 있다)
+    lists, index = [], {}
+    for r in data["postmarks"]:
+        offices = r.pop("명단", None)
+        if offices:
+            key = json.dumps(offices, ensure_ascii=False)
+            if key not in index:
+                index[key] = len(lists)
+                lists.append(offices)
+            r["명단"] = index[key]
+    same = lambda r: (r["원문"], r["이름"], r.get("사용관서"))  # 같은 이름이라도 사용관서가 다르면 명단이 다르다
+    known = {same(r): r["명단"] for r in data["postmarks"] if "명단" in r}
+    for r in data.get("marks", []):
+        if same(r) in known:
+            r["명단"] = known[same(r)]
+    data["lists"] = lists
     for r in data.get("marks", []) + data["postmarks"]:
         r["지역"] = region(r["사용관서"], r["이름"])
     page = render(data)
@@ -406,6 +447,10 @@ def test():
                           (2, 0): "〃", (2, 1): "〃", (2, 2): "영암"})
     assert [(g["이름"], g["끝"], g["사용관서"]) for g in got] == [("백련사", date.max, "강진"), ("백련사", date.max, "영암")]
     assert got[0]["구분"] == "관광우편날짜도장"
+    table = {(0, 0): "순번", (0, 1): "서울청", (0, 2): "경인청", (1, 0): "1", (1, 1): "서울중앙 (4)", (1, 2): "인천",
+             (2, 0): "2", (2, 1): "광화문", (2, 2): "-", (3, 0): "계", (3, 1): "31", (3, 2): "42"}
+    assert office_list([table], "서울중앙 등 3개 우체국") == {"서울청": ["서울중앙", "광화문"], "경인청": ["인천"]}
+    assert office_list([table], "15개 우체국") == office_list([table], "광화문") == office_list([{(0, 0): "명칭"}], "3개 우체국") == {}
     html = ('class="seedbbsContentWrap"><table><tr><td><p>구 분</p></td><td colspan="2">웹툰</td></tr>'
             '<tr><td>발 행<br>일</td><td colspan="2">2017. 2. 10.</td></tr></table>')
     assert [(g["이름"], g["날짜"]) for t in body_tables(html) for g in issue_items(t)] == [("웹툰", date(2017, 2, 10))]

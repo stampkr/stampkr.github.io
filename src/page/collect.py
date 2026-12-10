@@ -383,7 +383,7 @@ def postmark_history():
     """우편날짜도장 공고 전체를 postmarks.json으로 만든다. 못 읽은 공고는 제목만 남긴다."""
     out, count, closed = {}, 0, []
     for no, posted, title in all_notices("postmark"):
-        count += 1
+        count, tables = count + 1, []
         url = server.view_url("postmark", no)
         base = {"공고번호": build.notice_number(title), "공고일": posted, "원문": url}
         try:
@@ -394,11 +394,13 @@ def postmark_history():
             if not items:
                 items = [i for grid in build.body_tables(page) for i in build.postmark_items(grid)]
             import plans  # plans가 collect를 가져오므로 여기서 가져온다
-            closed += closures(plans.read_text(files)[1] or build.body_tables(page))
+            tables = plans.read_text(files)[1] or build.body_tables(page)
+            closed += closures(tables)
         except Exception as e:
             print(f"  도장 공고 읽기 실패 {title}: {e}"[:120])
-            items = []
-        records = [postmark_record(i) | base | ({} if i["이름"] else {"이름": title}) for i in items] or [
+            items, tables = [], []
+        records = [postmark_record(i) | base | ({} if i["이름"] else {"이름": title})
+                   | ({"명단": o} if (o := build.office_list(tables, i["사용관서"])) else {}) for i in items] or [
             {"이름": title, "시작": "", "끝": "", "구분": "", "사용관서": "", "디자이너": ""} | base]
         for r in records:  # 같은 도장을 다시 알린 공고는 최신 것만
             key = (build.label(r["이름"]), r["시작"], build.label(r["사용관서"])) if r["시작"] else (url,)  # 화면의 중복 기준과 같다

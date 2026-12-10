@@ -247,6 +247,16 @@ async function run() {
   await tab("all"); await tab("search");
   await js("history.back()"); await sleep(200);
   check("뒤로 가기", [await js("location.hash"), await visible()], ["#all", ["s-home"]]);
+  // 우체국 명단: 누른 곳은 이 기기에 남고, 다시 그려도 표시된다
+  check("우체국 명단 보유 체크", await js(`(async () => {
+    const r = DATA.postmarks.find(x => x["명단"] !== undefined), cards = [];
+    const open = async () => { const c = markCard(r); cards.push(c); document.body.append(c); const o = c.querySelector(".offices"); o.open = true; await new Promise(f => setTimeout(f, 80)); return o; };
+    localStorage.clear();
+    (await open()).querySelector(".pick button").click();
+    const b = await open();
+    const got = [b.querySelector(".pick button").getAttribute("aria-pressed"), b.querySelector("summary").textContent.endsWith("가진 곳 1"), b.querySelectorAll(".pick button").length > 1];
+    localStorage.clear(); cards.forEach(c => c.remove()); return got;
+  })()`), ["true", true, true]);
   check("JS 오류", errors, []);
 }
 

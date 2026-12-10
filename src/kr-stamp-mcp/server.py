@@ -423,6 +423,8 @@ def search_postmarks(
         period = f"{r['시작']}~{end}" if r["시작"] else f"사용기간 미정리(공고 {r['공고일']})"
         r = r | {"지역": region_of(r["사용관서"], r["이름"])}
         extra = [f"{k} {r[k]}" for k in ("지역", "구분", "사용관서", "디자이너", "공고번호", "원문") if r.get(k)]
+        if r.get("명단") and len(hits) <= 3:  # 명단은 길어서 결과가 적을 때만
+            extra.append("우체국 명단 " + " / ".join(f"{k}: {', '.join(v)}" for k, v in r["명단"].items()))
         lines.append(" | ".join([f"- {period}", r["이름"], *extra]))
     count = f"{len(hits)}건" + (f" 중 {limit}건 표시" if len(hits) > limit else "")
     return "\n".join([NOTICE_WARNING, *map(safe, lines or ["일치하는 날짜도장 없음"]), NOTICE_END, f"({count})"])

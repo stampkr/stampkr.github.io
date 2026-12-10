@@ -130,6 +130,8 @@ def search_cases():
             assert "1건" in s.search_postmarks(region="부산") and "1건" in s.search_postmarks(region="전국") and "0건" in s.search_postmarks(region="해외")
             (s.HISTORY_PATH.with_name("postmarks.json")).write_text(json.dumps([mark | {"이름": "상시도장", "시작": "2020-01-01", "끝": "9999-12-31"}], ensure_ascii=False), encoding="utf-8")
             assert "계속(종료일 없는 공고)" in s.search_postmarks(current_only=True)
+            (s.HISTORY_PATH.with_name("postmarks.json")).write_text(json.dumps([mark | {"이름": "명단도장", "시작": "2026-01-01", "끝": "2026-01-02", "명단": {"서울청": ["광화문"]}}], ensure_ascii=False), encoding="utf-8")
+            assert "서울청: 광화문" in s.search_postmarks(name="명단")
     finally:
         s.HISTORY_PATH = real
 
