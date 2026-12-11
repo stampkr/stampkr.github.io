@@ -370,8 +370,8 @@ async function run() {
   check("연도별 완집: 다시 낸 공고는 한 줄, 어느 공고로 표시했든 가진 것", await js(`(() => {
     localStorage.clear();
     const group = issueMarks.find(g => g.length > 1); store.set(haveKey(group[1]), new Set([OWN]));
-    pickedYear = group[0]["시작"].slice(0, 4); collection();
-    const row = [...document.querySelectorAll("#yearList button")][issueMarks.filter(g => g[0]["시작"].startsWith(pickedYear)).indexOf(group)];
+    pickedSet = setOf(group[0]); pickedYear = group[0]["시작"].slice(0, 4); collection();
+    const row = [...document.querySelectorAll("#yearList button")][setRows().filter(g => g[0]["시작"].startsWith(pickedYear)).indexOf(group)];
     const on = row.getAttribute("aria-pressed"); row.click();
     const left = savedKeys("have|").length;
     localStorage.clear(); pickedYear = ""; return [on, left];
@@ -425,6 +425,45 @@ async function run() {
     const p = PLACES.find(x => /^제\\d+군사$/.test(x.name)), all = PLACES.filter(x => /군사$/.test(x.name));
     return [placeOf(p.sido, p.name.slice(1)) === p, all.some(x => !x.name.startsWith("제")), all.filter(x => placeOf(x.sido, x.name) !== x).map(x => x.name)];
   })()`), [true, true, []]);
+  check("완집 5갈래: 발행 도장은 세 갈래로 빠짐없이 나뉘고, 원하는 형태가 복사 글에 든다", await js(`(() => {
+    localStorage.clear(); const counts = ["기념", "연하", "일반"].map(s => (pickedSet = s, setRows().length));
+    pickedSet = "연하"; pickedYear = "2025"; collection();
+    Object.defineProperty(navigator, "clipboard", { value: null, configurable: true });
+    [...document.querySelectorAll("#wantForm button")].find(b => b.textContent === "백봉").click();
+    document.getElementById("yearCopy").click(); const text = document.getElementById("yearText").value;
+    wanted.clear(); pickedSet = "기념"; collection();
+    return [counts.every(n => n > 0), counts.reduce((a, b) => a + b) === issueMarks.length, text.startsWith("[구합니다] 2025년 연하우표 도장\\n원하는 형태: 백봉\\n")];
+  })()`), [true, true, true]);
+  check("완집 5갈래: 관광도장·일반 일부인은 받은 해에 담긴다", await js(`(() => {
+    localStorage.clear(); const r = tourRows[0], mark = clean(r["이름"]), p = PLACES.find(x => x.sido === "경기");
+    store.set("visit|" + p.sido + "|" + p.name, new Set(["2025-03-04", "2025-03-04|도장|" + mark + " (첫날)", "2025-03-04|도장|일반 일부인"]));
+    const other = tourRows.find(x => clean(x["이름"]) !== mark); store.set(haveKey(other), new Set([OWN]));
+    const sum = () => document.querySelector("#yearSum").textContent, items = () => document.querySelectorAll("#yearGot li").length;
+    pickedSet = "관광"; pickedYear = "2025"; collection(); const tour = [sum(), items(), document.getElementById("yearCopy").hidden];
+    pickedSet = "일부인"; collection(); const plain = [sum(), items()];
+    localStorage.clear(); pickedSet = "기념"; collection();
+    return [tour, plain, items()];
+  })()`), [["2025년에 받은 관광도장 1종 · 받은 해를 모르는 1종", 1, true], ["2025년에 일반 일부인을 받은 우체국 1곳", 1], 0]);
+  check("안 다녀온 곳·소식 검색에 지도 연결", await js(`(() => {
+    localStorage.clear(); mapMode = "visit"; mapSido = "경기"; mapGu = "파주시"; collection();
+    const all = document.querySelectorAll("#mapPick button").length, rest = () => document.querySelectorAll("#restList > li").length, before = rest();
+    document.querySelector("#mapPick button").click(); const after = rest(), links = document.querySelectorAll("#restList a.map").length;
+    mapSido = mapGu = ""; collection(); const gone = document.getElementById("mapRest").hidden; localStorage.clear();
+    const q = document.getElementById("eventQ"), plain = document.querySelectorAll("#officeEvents a.map").length;
+    const e = OFFICES.events.find(x => x["종류"] !== "폐국"); q.value = e["이름"]; q.dispatchEvent(new Event("input"));
+    const found = document.querySelectorAll("#officeEvents a.map").length > 0, box = add(document.body, "div");
+    maps(box, "가나우편출장소", ""); const twice = box.textContent.includes("출장소우체국"); box.remove(); q.value = ""; q.dispatchEvent(new Event("input"));
+    return [before === all, after === all - 1, links === after * 2, gone, plain, found, twice];
+  })()`), [true, true, true, true, 0, true, false]);
+  check("연하우표는 2019년부터 해마다 한 종, 청산리는 기념우표", await js(`(() => {
+    const years = {}; for (const g of issueMarks) if (setOf(g[0]) === "연하") { const y = g[0]["시작"].slice(0, 4); years[y] = (years[y] || 0) + 1; }
+    const odd = issueMarks.find(g => g[0]["이름"].includes("청산리"));
+    return [Object.keys(years).sort()[0], Object.values(years).every(n => n === 1), setOf(odd[0])];
+  })()`), ["2019", true, "기념"]);
+  check("지도 검색 이름은 등급대로", await js(`(() => {
+    const of = g => Object.keys(OFFICES.grade).find(k => OFFICES.grade[k] === g);
+    return [officeName(of("취급국")).endsWith("우편취급국"), officeName(of("출장소")).endsWith("우편출장소"), officeName("강릉우편집중국"), officeName("국립암센터").startsWith("국립암센터우")];
+  })()`), [true, true, "강릉우편집중국", true]);
   check("명단 곳 수 표시", await js(`(() => {
     const r = DATA.postmarks.find(x => x["명단"] !== undefined && x["시작"]);
     return markCard(r).querySelector(".meta").textContent.includes(Object.values(DATA.lists[r["명단"]]).flat().length + "곳 · ");

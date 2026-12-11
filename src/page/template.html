@@ -74,6 +74,7 @@ dt { color: var(--sub); } dd { margin: 0; }
 .offices summary { min-height: 44px; padding: 12px 0; }
 .offices summary::after { content: " ▾"; }
 .pick { display: flex; flex-wrap: wrap; gap: 6px; }
+#setTabs { margin-bottom: 8px; } summary.btn { display: grid; place-items: center; margin-top: 8px; }
 .pick button { min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); font-size: 15px; }
 .pick button[aria-pressed="true"] { background: var(--deep); border-color: var(--deep); color: var(--on); font-weight: 800; }
 .pick button small, .rank { margin-left: 5px; font-size: 12px; font-weight: 700; color: var(--sub); }
@@ -230,14 +231,20 @@ html { scroll-padding: 64px 0 80px; }
 <p class="hint" id="mapHint" hidden>이름을 누르면 '다녀옴(날짜 모름)'으로 표시하고, 다시 누르면 취소합니다. 날짜가 붙은 곳은 '지난 방문 추가'에서 바꿉니다.</p>
 <ul id="mapList"></ul>
 <div class="pick" id="mapPick"></div>
+<details id="mapRest"><summary class="btn">안 다녀온 곳 지도·점심 보기</summary><p class="hint">점심 표시가 없어도 점심에 쉴 수 있습니다.</p><ul id="restList"></ul></details>
 <p class="hint" id="mapNote"></p>
 </div>
 <div class="card">
-<h3>연도별 발행기념 도장 완집</h3>
+<h3>도장 완집</h3>
+<div class="pick" id="setTabs" role="group" aria-label="갈래"></div>
+<p class="hint" id="yearLabel"></p>
 <div class="chips" id="yearTabs" role="group" aria-label="연도"></div>
 <p class="near" id="yearSum" role="status"></p>
-<p class="hint">받은 도장을 누르면 표시됩니다. 전시회·관광 도장은 빼고, 전국에서 함께 쓰는 발행 도장(기념·일반·연하)만 담습니다. 공고에서 읽은 것이라 빠질 수 있습니다.</p>
+<p class="hint" id="yearHint"></p>
 <div class="pick" id="yearList"></div>
+<ul id="yearGot"></ul>
+<div id="wantBox"><p class="hint">원하는 형태 (복사 글에 넣습니다)</p>
+<div class="pick" id="wantForm" role="group" aria-label="원하는 형태"></div></div>
 <button type="button" class="btn" id="yearCopy">빠진 도장 글 복사</button>
 <textarea id="yearText" rows="6" aria-label="빠진 도장 글" readonly hidden></textarea>
 </div>
@@ -429,15 +436,15 @@ function table(body, pairs, url, about) {
   if (about) outside(body, report(...about), "틀린 정보 알리기", "report");
 }
 const changed = new Map(DATA.stamps.filter(r => r["변경원문"]).map(r => [r["이름"] + "|" + r["발행일"], r]));
-function maps(body, offices, area) {
+function maps(body, offices, area, brief) {  // brief: 이름이 바로 앞에 있으면 링크에서 뺀다
   const list = (offices || "").split(/\s*,\s*/).filter(Boolean);
   if (!list.length || list.length > 3 || area === "해외" || /전국|\d+개| 등 /.test(offices)) return;
   const sido = area && area !== "전국" && !area.includes(",") ? area + " " : "";
   for (const office of list) {
     let name = office.replace(/\(취\)/g, "우편취급국").replace(/\*/g, "").trim();
-    if (!/우체국|취급국|박물관/.test(name)) name += "우체국";
+    if (!/우체국|취급국|출장소|집중국|우편물류센터|박물관/.test(name)) name += "우체국";
     const q = encodeURIComponent(sido + name);
-    outside(body, "https://map.naver.com/p/search/" + q, name + " 네이버지도", "map");
+    outside(body, "https://map.naver.com/p/search/" + q, brief ? "네이버지도" : name + " 네이버지도", "map");
     outside(body, "https://map.kakao.com/link/search/" + q, "카카오맵", "map");
   }
 }
@@ -527,6 +534,7 @@ const AREAS = { "서울청": ["서울"], "경인청": ["경기", "인천"], "부
 const within = (sido, areas) => !sido || !areas || areas.some(a => sido.includes(a));  // sido는 '전남광주'처럼 둘일 수 있다
 // 관서 등급: 공고·지도 이름에서 확인된 곳만. 없으면 빈 글
 const gradeOf = name => OFFICES.grade[officeKey(name)] || "";
+const officeName = name => /우편집중국$|우편물류센터$/.test(name) ? name : name + (gradeOf(name) === "취급국" ? "우편취급국" : gradeOf(name) === "출장소" ? "우편출장소" : "우체국");
 const SHORT = { "총괄국": "총괄", "6급": "6급", "별정국": "별정", "취급국": "취급", "출장소": "출장" };
 function officeFacts(box, name, sido) {
   const key = officeKey(name), lunch = OFFICES.lunch[key];
@@ -1001,13 +1009,21 @@ function showMap() {
     b.setAttribute("aria-pressed", x.done);
     b.addEventListener("click", () => toggleVisit(x.place, i));
   });
+  const rest = mapGu && mapMode === "visit" ? here.filter(x => !x.done) : [];
+  $("mapRest").hidden = !rest.length;
+  $("restList").replaceChildren();
+  for (const { place: p } of rest) {
+    const li = add($("restList"), "li", p.name + " "), lunch = OFFICES.lunch[p.name];
+    if (lunch && within(p.sido, AREAS[lunch[3]])) add(li, "span", lunchText(lunch) + " ", "hint");
+    maps(li, officeName(p.name), p.sido, true);
+  }
   const outside_ = mapMode === "visit" ? visited().filter(p => !p).length : 0;
   const lost = mapMode === "tour" && mapSido ? all.filter(x => x.sido === mapSido && x.gu === "기타").length : 0;
   $("mapNote").textContent = (mapMode === "tour" ? "지금 상시 사용 중인 관광도장 기준입니다. 날짜도장 카드의 '찍는 곳'이나 방문 기록에서 도장을 고르면 칠해집니다."
     : "'지금 여기'나 '지난 방문 추가'에 남긴 방문을 칠합니다. 2026.8.31. 우체국 목록에 그 뒤 폐국·개국을 반영했습니다.") + (outside_ ? ` 목록과 맞추지 못한 방문 ${outside_}곳은 빠졌습니다.` : "")
     + (lost ? ` 시·군·구를 모르는 ${lost}종은 '기타'에 있어 '완성' 표시가 실제와 다를 수 있습니다.` : "");
 }
-// ---- 연도별 완집: 전국에서 함께 쓰는 발행 도장
+// ---- 도장 완집: 발행 도장(기념·연하·일반)은 발행 해, 관광도장·일반 일부인은 받은 해
 // 우체국을 더해 다시 낸 공고는 한 도장으로 묶는다(앞이 새 공고)
 const reissued = new Map();
 for (const r of [...new Map([...DATA.postmarks, ...DATA.marks].filter(r => r["시작"] >= "2019" && r["지역"] === "전국" && (/발행/.test(r["구분"]) || !/전시|관광|축제/.test(r["구분"] + r["이름"])))
@@ -1017,12 +1033,57 @@ for (const r of [...new Map([...DATA.postmarks, ...DATA.marks].filter(r => r["�
 }
 const issueMarks = [...reissued.values()];
 const owned = group => group.some(r => store.get(haveKey(r)).size);
-const issueYears = [...new Set(issueMarks.map(g => g[0]["시작"].slice(0, 4)))].sort().reverse();
-let pickedYear = "";
+const SETS = [["기념", "기념우표"], ["연하", "연하우표"], ["일반", "일반우표"], ["관광", "관광도장"], ["일부인", "일반 일부인"]];
+// 도장 이름·구분만으로 틀리는 해가 있어(2019 연하, 2020 청산리) 같은 날 나온 우표를 함께 본다
+const setOf = r => {
+  const same = DATA.stamps.filter(s => s["발행일"] === r["시작"]);
+  if (/연하/.test(r["이름"]) || (same.length && same.every(s => /연하/.test(s["이름"])))) return "연하";
+  return /일반\s*우표/.test(r["이름"]) || (/일반\s*우표/.test(r["구분"]) && same.some(s => /일반\s*우표/.test(s["이름"]))) ? "일반" : "기념";
+};
+const tourRows = [...DATA.postmarks, ...DATA.marks].filter(r => /관광/.test(r["구분"]));
+const touring = new Set(tourRows.map(r => clean(r["이름"])));
+// 방문 기록에서 고른 '날짜|도장|이름' → [날짜, 시도, 우체국, 도장]
+const received = () => savedKeys("visit|").flatMap(k => {
+  const [, sido, name] = k.split("|");
+  return [...store.get(k)].map(x => x.split("|")).filter(x => x[1] === "도장").map(x => [x[0], sido, name, (x[2] || "").replace(/ \(첫날\)$/, "")]);
+});
+let pickedSet = "기념", pickedYear = "";
+const wanted = new Set();  // 구하는 글에 넣을 형태
+const setRows = () => issueMarks.filter(g => setOf(g[0]) === pickedSet);
 function showYear() {
-  pickedYear ||= issueYears.find(y => y <= todayIso.slice(0, 4)) || issueYears[0] || "";
-  chips("yearTabs", issueYears.map(y => [y, y]), pickedYear, y => { pickedYear = y; $("yearText").hidden = true; showYear(); });
-  const rows = issueMarks.filter(g => g[0]["시작"].startsWith(pickedYear)), got = rows.filter(owned).length;
+  const issue = !["관광", "일부인"].includes(pickedSet);
+  const got_ = issue ? [] : received().filter(x => pickedSet === "일부인" ? x[3] === "일반 일부인" : touring.has(x[3]));
+  const years = [...new Set(issue ? setRows().map(g => g[0]["시작"].slice(0, 4)) : [todayIso.slice(0, 4), ...got_.map(x => x[0].slice(0, 4))])].sort().reverse();
+  if (!years.includes(pickedYear)) pickedYear = years.find(y => y <= todayIso.slice(0, 4)) || years[0] || "";
+  const redraw = () => { $("yearText").hidden = true; showYear(); };
+  chips("setTabs", SETS, pickedSet, s => { pickedSet = s; redraw(); });
+  chips("yearTabs", years.map(y => [y, y]), pickedYear, y => { pickedYear = y; redraw(); });
+  $("wantBox").hidden = $("yearCopy").hidden = !issue;
+  $("yearLabel").textContent = issue ? "발행한 해" : "받은 해";
+  $("yearHint").textContent = issue ? "받은 도장을 누르면 표시됩니다. 우표를 낼 때 전국에서 함께 쓰는 도장만 담습니다. 공고에서 읽은 것이라 빠질 수 있습니다."
+    : "아래 '지난 방문 추가'에서 날짜와 우체국을 고르고 '다녀옴'을 누른 뒤 받은 도장을 고르면 담깁니다. 빼는 것도 같은 곳에서 합니다. '지금 여기'에서도 됩니다.";
+  $("yearGot").replaceChildren();
+  $("wantForm").replaceChildren();
+  if (issue) for (const form of GOT.filter(g => g !== "기타")) {
+    const b = add($("wantForm"), "button", form);
+    b.type = "button";
+    b.setAttribute("aria-pressed", wanted.has(form));
+    b.addEventListener("click", () => { wanted.has(form) ? wanted.delete(form) : wanted.add(form); b.setAttribute("aria-pressed", wanted.has(form)); $("yearText").hidden = true; });
+  }
+  if (!issue) {
+    const now = got_.filter(x => x[0].startsWith(pickedYear)).sort((a, b) => b[0].localeCompare(a[0]));
+    if (pickedSet === "일부인") $("yearSum").textContent = `${pickedYear}년에 일반 일부인을 받은 우체국 ${new Set(now.map(x => placeOf(x[1], x[2]) || x[1] + "|" + x[2])).size}곳`;
+    else {
+      // 가졌다고 표시했지만 방문 기록에 없는 것은 받은 해를 모른다
+      const dated = new Set(got_.map(x => x[3]));
+      const unknown = new Set(tourRows.filter(r => !dated.has(clean(r["이름"])) && store.get(haveKey(r)).size).map(r => clean(r["이름"]))).size;
+      $("yearSum").textContent = `${pickedYear}년에 받은 관광도장 ${new Set(now.map(x => x[3])).size}종` + (unknown ? ` · 받은 해를 모르는 ${unknown}종` : "");
+    }
+    for (const [date, , name, mark] of now) add($("yearGot"), "li", `${short(date)} ` + (pickedSet === "일부인" ? name : `${mark} (${name})`));
+    $("yearList").replaceChildren();
+    return;
+  }
+  const rows = setRows().filter(g => g[0]["시작"].startsWith(pickedYear)), got = rows.filter(owned).length;
   const soon = rows.filter(g => g[0]["시작"] > todayIso).length;
   $("yearSum").textContent = rows.length ? `${pickedYear}년 ${rows.length}종 중 ${got}종` + (got === rows.length ? " 완집!" : ` · 남은 ${rows.length - got}종`) + (soon ? ` (아직 안 나온 ${soon}종 포함)` : "") : "담긴 도장이 없습니다.";
   $("yearList").replaceChildren(...rows.map((group, i) => {
@@ -1041,9 +1102,9 @@ function showYear() {
   }));
 }
 $("yearCopy").addEventListener("click", () => {
-  const missing = issueMarks.filter(g => g[0]["시작"].startsWith(pickedYear) && g[0]["시작"] <= todayIso && !owned(g)).map(g => g[0]);
+  const missing = setRows().filter(g => g[0]["시작"].startsWith(pickedYear) && g[0]["시작"] <= todayIso && !owned(g)).map(g => g[0]);
   if (!missing.length) { $("yearSum").textContent = "빠진 도장이 없습니다."; return; }
-  const text = `[구합니다] ${pickedYear}년 발행기념 도장\n` + missing.map(r => `${short(r["시작"])} ${clean(r["이름"])}`).join("\n");
+  const text = `[구합니다] ${pickedYear}년 ${SETS.find(s => s[0] === pickedSet)[1]} 도장\n` + (wanted.size ? `원하는 형태: ${[...wanted].join(", ")}\n` : "") + missing.map(r => `${short(r["시작"])} ${clean(r["이름"])}`).join("\n");
   const show_ = () => { $("yearText").hidden = false; $("yearText").value = text; $("yearText").select(); };
   navigator.clipboard ? navigator.clipboard.writeText(text).then(() => { $("yearSum").textContent = `빠진 ${missing.length}종 글을 복사했습니다.`; }, show_) : show_();
 });
@@ -1180,7 +1241,7 @@ function showNearby(lat, lon) {
     box.className = "card";
     add(box, "p", `${o.key} · ${gradeOf(o.key) || "등급 미확인"} · ${far(o.m)}`, "near");
     officeFacts(box, o.key, o.sido);
-    const full = o.key + (gradeOf(o.key) === "취급국" ? "우편취급국" : "우체국");
+    const full = officeName(o.key);
     outside(box, "https://map.naver.com/p/search/" + encodeURIComponent((o.sido.length === 2 ? o.sido + " " : "") + full), "네이버지도");
     outside(box, `https://map.kakao.com/link/map/${encodeURIComponent(full)},${o.spot[0]},${o.spot[1]}`, "카카오맵");
     outside(box, report("그 밖", `지금 여기 · ${o.key} (${o.sido})`), "틀린 정보 알리기", "report");
@@ -1277,6 +1338,11 @@ function showEvents() {
   for (const e of found) {
     const li = add($("officeEvents"), "li", `${day(e["날짜"])} ${fullName(e)} ${kindText(e)}${e["마지막영업일"] ? ` (마지막 영업 ${short(e["마지막영업일"])})` : ""}${e["주소"] ? ` · ${e["주소"]}` : ""} `);
     link(li, e["원문"], "공고");
+    if (words.length && !(e["종류"] === "폐국" && e["날짜"] <= todayIso)) {
+      const now = e["새이름"] ? { ...e, "이름": e["새이름"] } : e, lunch = OFFICES.lunch[now["이름"]], areas = officeAreas(e);
+      if (lunch && (!lunch[3] || lunch[3] === e["청"])) add(li, "p", lunchText(lunch), "hint");
+      maps(li, fullName(now), areas.length === 1 ? areas[0] : "", true);
+    }
     li.append(" ");
     outside(li, report("그 밖", `우체국 ${e["종류"]} · ${fullName(e)} · ${e["날짜"]}`), "틀린 정보 알리기", "report");
   }
