@@ -132,6 +132,12 @@ def search_cases():
             assert "계속(종료일 없는 공고)" in s.search_postmarks(current_only=True)
             (s.HISTORY_PATH.with_name("postmarks.json")).write_text(json.dumps([mark | {"이름": "명단도장", "시작": "2026-01-01", "끝": "2026-01-02", "명단": {"서울청": ["광화문"]}}], ensure_ascii=False), encoding="utf-8")
             assert "서울청: 광화문" in s.search_postmarks(name="명단")
+            s.HISTORY_PATH.with_name("offices.json").write_text(json.dumps({"lunch": {"광화문": {"시간": "12:00~13:00", "원문": "u"}},
+                "events": [{"이름": "중계", "종류": "폐국", "날짜": "2026-10-06", "마지막영업일": "2026-10-02", "원문": "u"}]}, ensure_ascii=False), encoding="utf-8")
+            assert "광화문 점심 휴무 12:00~13:00" in s.search_offices(name="광화문우체국") and "마지막 영업 2026-10-02" in s.search_offices()
+            assert "점심 휴무 0곳" in s.search_offices()
+            s.HISTORY_PATH.with_name("offices.json").write_text(json.dumps({"events": [], "lunch": {"시험": {"시간": "12:00~13:00", "원문": "u", "시행일": "2099-01-05", "이전": "11:30~12:30"}}}), encoding="utf-8")
+            assert "점심 휴무 지금 11:30~12:30, 2099-01-05부터 12:00~13:00" in s.search_offices(name="시험")
     finally:
         s.HISTORY_PATH = real
 
@@ -141,7 +147,7 @@ async def protocol():
     params = StdioServerParameters(command=sys.executable, args=[str(Path(__file__).with_name("server.py"))])
     async with Client(params) as c:
         tools = (await c.list_tools()).tools
-        assert sorted(t.name for t in tools) == ["get_notice", "get_plan", "portal_link", "search_notices", "search_postmarks", "search_stamps"]
+        assert sorted(t.name for t in tools) == ["get_notice", "get_plan", "portal_link", "search_notices", "search_offices", "search_postmarks", "search_stamps"]
         assert all(t.annotations.read_only_hint for t in tools)
         r = await c.call_tool("search_stamps", {"name": "건축", "year_from": 2020, "year_to": 2020})
         assert not r.is_error and "한국의 옛 건축" in r.content[0].text

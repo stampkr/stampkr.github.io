@@ -35,6 +35,7 @@ h1 span { display: inline-grid; place-items: center; width: 34px; height: 34px; 
 form { flex: 1; min-width: 0; margin: 0; }
 #q { width: 100%; min-height: 44px; padding: 0 16px; font-size: 16px; border: 2px solid var(--green); border-radius: 22px; background: var(--card); }
 #openSheet { flex: none; min-width: 58px; min-height: 44px; border: 1px solid var(--line); border-radius: 22px; background: var(--card); font-size: 14px; font-weight: 800; }
+#openMenu { flex: none; min-width: 44px; min-height: 44px; border: 1px solid var(--line); border-radius: 22px; background: var(--card); font-size: 18px; font-weight: 900; }
 #openSheet.on { background: var(--deep); border-color: var(--deep); color: var(--on); }
 h2 { display: flex; align-items: baseline; gap: 6px; margin: 20px 2px 8px; font-size: 17px; font-weight: 900; letter-spacing: -.03em; }
 h2 b { color: var(--deep); } h2 a { margin-left: auto; min-width: 44px; padding: 12px 4px; text-align: right; font-size: 13.5px; color: var(--sub); text-decoration: none; }
@@ -50,7 +51,7 @@ summary::-webkit-details-marker { display: none; }
 .row[open] > summary::after { transform: rotate(90deg); }
 .when { text-align: center; line-height: 1.25; }
 .when b { display: block; font-size: 15px; font-weight: 900; letter-spacing: -.03em; }
-.when small { display: block; color: var(--sub); font-size: 13px; }
+.when small { display: block; color: var(--sub); font-size: 13px; white-space: nowrap; letter-spacing: -.06em; }
 .when.urgent { padding: 5px 0; border-radius: 10px; background: var(--red); color: #fff; } .when.urgent small { color: #fff; }
 .when.soft { padding: 5px 0; border-radius: 10px; background: var(--soft); color: var(--deep); } .when.soft small { color: var(--deep); }
 .title { display: block; font-size: 16.5px; font-weight: 800; line-height: 1.4; letter-spacing: -.03em; }
@@ -75,7 +76,18 @@ dt { color: var(--sub); } dd { margin: 0; }
 .pick { display: flex; flex-wrap: wrap; gap: 6px; }
 .pick button { min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); font-size: 15px; }
 .pick button[aria-pressed="true"] { background: var(--deep); border-color: var(--deep); color: var(--on); font-weight: 800; }
+.pick button small, .rank { margin-left: 5px; font-size: 12px; font-weight: 700; color: var(--sub); }
+.pick button[aria-pressed="true"] small { color: var(--on); }
 .offices textarea { width: 100%; font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--sub); border-radius: 10px; }
+.menu a, .menu .size { display: block; min-height: 48px; padding: 12px 2px; border-bottom: 1px solid var(--line); color: var(--ink); text-decoration: none; font-weight: 800; }
+.menu .size button { min-height: 44px; margin-right: 6px; padding: 0 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
+.menu .size button[aria-pressed="true"] { background: var(--deep); border-color: var(--deep); color: var(--on); }
+.card { margin-top: 10px; padding: 4px 14px 12px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
+.card h3 { margin-left: 0; }
+.card input, .card textarea { width: 100%; min-height: 44px; padding: 8px 12px; font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--sub); border-radius: 10px; }
+.card a.report { color: var(--sub); }
+.card a { display: inline-block; min-height: 44px; margin-right: 18px; padding: 11px 0; color: var(--deep); font-weight: 800; }
+.near { margin: 10px 0 0; font-weight: 900; }
 .history summary { min-height: 44px; padding: 12px 0; font-weight: 800; }
 .history summary::after { content: " ▾"; }
 .history ul, .notes ul { margin: 0; padding-left: 16px; } li { padding: 3px 0; }
@@ -101,14 +113,14 @@ dt { color: var(--sub); } dd { margin: 0; }
 .alert { margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: var(--amber); color: var(--amberInk); }
 footer { padding-top: 20px; color: var(--sub); font-size: 13.5px; } footer a { display: inline-block; min-height: 44px; padding: 12px 0; color: var(--deep); }
 nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; display: flex; padding-bottom: env(safe-area-inset-bottom); background: var(--card); border-top: 1px solid var(--line); }
-nav a { flex: 1; display: grid; justify-items: center; gap: 2px; min-height: 58px; padding: 8px 0 6px; color: var(--sub); text-decoration: none; font-size: 13px; font-weight: 800; }
+nav a { flex: 1; display: grid; justify-items: center; gap: 2px; min-height: 58px; padding: 8px 0 6px; color: var(--sub); text-decoration: none; font-size: 13px; font-weight: 800; white-space: nowrap; }
 nav a[aria-current] { color: var(--deep); }
 nav svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 #top { position: fixed; right: 12px; bottom: calc(70px + env(safe-area-inset-bottom)); z-index: 6; width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 22px; background: var(--card); box-shadow: 0 2px 8px rgba(0, 0, 0, .15); font-size: 18px; }
 dialog { width: 100%; max-width: 720px; max-height: 88vh; margin: auto auto 0; padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); border: 0; border-radius: 20px 20px 0 0; background: var(--card); color: var(--ink); }
 dialog::backdrop { background: rgba(0, 0, 0, .45); }
 dialog h2 { align-items: center; margin-top: 0; }
-#close { margin-left: auto; min-width: 44px; min-height: 44px; border: 0; background: none; font-size: 20px; }
+#close, #closeMenu { margin-left: auto; min-width: 44px; min-height: 44px; border: 0; background: none; font-size: 20px; }
 .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .fields .wide { grid-column: 1 / -1; }
 label { display: block; color: var(--sub); font-size: 13px; }
@@ -126,6 +138,7 @@ html { scroll-padding: 64px 0 80px; }
 <h1><span aria-hidden="true">우</span>우표 안내</h1>
 <form id="bar" role="search"><input id="q" type="search" enterkeyhint="search" aria-label="우표·발행계획·날짜도장 통합 검색" placeholder="우표·도장 검색" autocomplete="off"></form>
 <button type="button" id="openSheet">조건</button>
+<button type="button" id="openMenu" aria-label="더 보기 메뉴">⋯</button>
 </div></header>
 
 <main class="wrap">
@@ -147,7 +160,7 @@ html { scroll-padding: 64px 0 80px; }
 
 <section data-view="go" id="s-go">
 <h2>갈 날 <b></b></h2>
-<p class="hint">우표 발행일과 날짜도장 첫날·마지막 날을 날짜순으로 모았습니다. 공고가 난 것만 나오며, 우편관서 개국·영업 종료일은 아직 없습니다.</p>
+<p class="hint">우표 발행일과 날짜도장 첫날·마지막 날을 날짜순으로 모았습니다. 개국·폐국하는 우체국도 함께 나옵니다. 공고가 난 것만 나옵니다.</p>
 <div class="list"></div>
 <p class="hint empty" hidden>앞으로 정해진 날이 없습니다.</p>
 </section>
@@ -198,6 +211,67 @@ html { scroll-padding: 64px 0 80px; }
 <button class="btn" id="morePast" type="button">더 보기</button>
 </section>
 
+<section data-view="my" id="s-my" class="extra">
+<h2>내 수집 현황</h2>
+<div class="card" id="mySum"></div>
+<div class="list" id="myList"></div>
+<div class="card">
+<h3>지난 방문 추가</h3>
+<input id="pastDate" type="date" aria-label="방문 날짜">
+<input id="pastName" type="search" aria-label="방문한 우체국 이름" placeholder="우체국 이름 (예: 광화문)">
+<div class="pick" id="pastFound"></div>
+<div id="pastEdit"></div>
+</div>
+<div class="card">
+<h3>기록 백업·불러오기</h3>
+<p class="hint">보유 체크와 방문 기록은 이 기기에만 있습니다. 백업 글을 카톡 '나와의 채팅'이나 메모에 보관하세요. 아이폰은 사파리와 홈 화면 앱의 기록이 따로일 수 있으니, 옮길 때는 백업 글로 불러오세요.</p>
+<button type="button" class="btn" id="backup">백업 글 만들기(복사)</button>
+<textarea id="backupText" rows="4" aria-label="백업 글" placeholder="불러올 때는 백업 글을 여기에 붙여 넣으세요"></textarea>
+<button type="button" class="btn" id="restore">붙여 넣은 글 불러오기</button>
+<p class="hint" id="backupNote" role="status"></p>
+</div>
+</section>
+
+<section data-view="here" id="s-here" class="extra">
+<h2>지금 여기 도장</h2>
+<div class="card">
+<button type="button" class="btn main" id="locate">내 위치로 가까운 우체국 찾기</button>
+<button type="button" class="btn" id="watch" aria-pressed="false">방문 알림 켜기 (화면을 켜 둔 동안)</button>
+<p class="hint">위치는 이 기기 안에서 거리 계산에만 쓰고 저장하거나 보내지 않습니다. 지도 위치가 확인된 우체국만 나오며 틀릴 수 있습니다. 등급은 공고에서 확인된 곳만 표시합니다. 도장 비치 여부와 날짜는 원문과 창구에서 확인하세요. '틀린 정보 알리기'를 누르면 그 우체국 이름이 구글 설문 주소에 담깁니다. 아이폰에서는 알림음·진동 없이 이 화면의 글로만 알려 드릴 수 있습니다.</p>
+<p class="near" id="hereNote" role="status"></p>
+</div>
+<div class="chips" id="grades" role="group" aria-label="우체국 등급" hidden></div>
+<div id="nearby"></div>
+<details class="notes"><summary>화면을 꺼도 알림 받기 (아이폰 단축어) ▾</summary>
+<p>웹 화면은 닫혀 있으면 위치를 알 수 없습니다. 자주 가는 우체국은 아이폰 '단축어' 앱에서 한 번만 만들어 두세요.</p>
+<ol><li>단축어 → 자동화 → ＋ → '도착'</li><li>위치에 우체국 이름이나 주소를 넣기</li><li>'즉시 실행'이 보이면 선택</li><li>동작에 '알림 보기'를 넣고 내용에 "도장 확인" 쓰기. 'URL 열기'를 더하면 https://stampkr.github.io/#here 가 열립니다.</li></ol>
+<p class="hint">아이폰 버전에 따라 이름이 다르거나 실행 전에 확인을 물을 수 있습니다.</p></details>
+</section>
+
+<section data-view="office" id="s-office" class="extra">
+<h2>우체국 소식</h2>
+<p class="hint">지방우정청 공고를 자동으로 읽은 것이라 빠지거나 틀릴 수 있습니다. 멀리 가기 전에는 우체국에 확인하세요.</p>
+<div class="card"><h3>점심시간 휴무 찾기 <span id="lunchCount"></span></h3>
+<input id="lunchQ" type="search" aria-label="우체국 이름" placeholder="우체국 이름 (예: 광화문)">
+<ul id="lunchList"></ul></div>
+<div class="card"><h3>개국·폐국·이전</h3><ul id="officeEvents"></ul></div>
+</section>
+
+<section data-view="about" id="s-about" class="extra">
+<h2>이용 안내</h2>
+<div class="card">
+<p><strong>만든이: 우사사 '두부'</strong> (네이버 카페 '우표를 사랑하는 사람들' 회원의 개인 작업)</p>
+<h3>이용 안내</h3>
+<ul><li>우정사업본부·우체국과 무관한 비공식 무료 화면입니다.</li><li>공개 공고를 자동으로 정리해 틀리거나 빠질 수 있습니다. 공고 원문과 우체국 안내가 우선합니다.</li><li>방문·거래 전에 꼭 확인하세요. 이 화면만 믿고 생긴 손해는 책임지기 어렵습니다.</li><li>예고 없이 바뀌거나 중단될 수 있습니다.</li></ul>
+<h3>개인정보 처리 안내</h3>
+<ul><li>회원가입이 없고, 만든이는 이 화면에서 방문자 정보를 모으지 않습니다.</li><li>보유 체크·방문 기록·글자 크기는 이 기기에만 저장됩니다. 브라우저 자료를 지우면 삭제됩니다.</li><li>위치는 버튼을 눌렀을 때만 기기 안에서 계산에 쓰며 저장·전송하지 않습니다.</li><li>'틀린 정보 알리기'를 누르면 해당 항목 이름('지금 여기'에서는 가까운 우체국 이름과 시·도)이 설문 주소에 담겨 구글에 전달됩니다.</li><li>의견 설문(구글 설문): 항목은 종류, 화면, 내용, 기기, 우사사 닉네임(선택). 목적은 오류 수정과 의견 반영. 처리 후 지체 없이, 늦어도 1년 안에 지웁니다. 다른 곳에 주지 않으며 구글 서버(국외)에 저장됩니다.</li><li>열람·정정·삭제 요청은 의견 설문으로 보내 주세요. 담당: 만든이 '두부'.</li><li>화면은 GitHub Pages로 제공되며 GitHub가 보안 목적으로 접속 기록(IP 등)을 남길 수 있습니다.</li><li>지도·원문 링크를 누르면 해당 사이트의 방침이 적용됩니다.</li></ul>
+<h3>출처</h3>
+<ul><li>우표·도장·우체국 공고: 우정사업본부 게시판(원문 링크 제공)</li><li>우체국 지도 위치: © OpenStreetMap contributors (ODbL)</li><li>총괄국·취급국 구분: 공공데이터포털 '전국 우체국 현황'(우정사업본부, 2026.8.31. 기준)</li></ul>
+<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap 이용 조건</a>
+<a href="https://docs.google.com/forms/d/e/1FAIpQLSd0GozPhQIs2qhMzL83CsLR7qxO1Ahfmlj6ArzFsycKdqWFvA/viewform" target="_blank" rel="noopener">의견 · 삭제 요청</a>
+</div>
+</section>
+
 <details class="notes" id="check" data-view="month" hidden><summary></summary><ul></ul></details>
 <footer><strong>비공식 화면입니다.</strong> 우정사업본부와 무관한 개인이 공개 공고를 자동으로 정리해 틀리거나 빠질 수 있으니 원문을 확인하세요. <span id="built"></span><br>
 출처: <a href="https://www.koreapost.go.kr/user/bbs/kpost/96/280/bbsDataList.do?pSiteIdx=155" target="_blank" rel="noopener">우표발행공고</a> · <a href="https://www.koreapost.go.kr/user/bbs/kpost/97/281/bbsDataList.do?pSiteIdx=155" target="_blank" rel="noopener">날짜도장사용공고</a> · <a href="https://stamp.epost.go.kr" target="_blank" rel="noopener">한국우표포털</a><br>
@@ -214,6 +288,18 @@ html { scroll-padding: 64px 0 80px; }
 <a href="#plan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v16H4zM4 10h16M8 3v4M16 3v4M8 14h3M13 14h3M8 18h3"/></svg>발행계획</a>
 <a href="#marks"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M3.5 9h17M3.5 15h17"/></svg>날짜도장</a>
 </nav>
+
+<dialog id="menu" aria-labelledby="menuTitle">
+<h2><span id="menuTitle">더 보기</span> <button type="button" id="closeMenu" aria-label="닫기">✕</button></h2>
+<div class="menu">
+<a href="#my">내 수집 현황 · 기록 백업</a>
+<a href="#here">지금 여기 도장 · 방문 알림</a>
+<a href="#office">우체국 소식 (점심시간·개국·폐국)</a>
+<div class="size" role="group" aria-label="글자 크기">글자 크기<br></div>
+<a href="#about">이용 안내 · 개인정보 · 만든이</a>
+<a href="https://docs.google.com/forms/d/e/1FAIpQLSd0GozPhQIs2qhMzL83CsLR7qxO1Ahfmlj6ArzFsycKdqWFvA/viewform" target="_blank" rel="noopener">의견 보내기 (로그인 없음)</a>
+</div>
+</dialog>
 
 <dialog id="sheet" aria-labelledby="sheetTitle">
 <h2><span id="sheetTitle">상세 조건</span> <button type="button" id="close" aria-label="닫기">✕</button></h2>
@@ -233,7 +319,8 @@ html { scroll-padding: 64px 0 80px; }
 const DATA = JSON.parse(document.getElementById("data").textContent);
 const $ = id => document.getElementById(id);
 const IDS = ["q", "designer", "design", "from", "to"];
-const VIEWS = ["all", "go", "month", "search", "plan", "marks"];
+const EXTRA = ["go", "my", "here", "office", "about"];  // 전체 화면·통합 검색에 넣지 않는 탭
+const VIEWS = ["all", "month", "search", "plan", "marks", ...EXTRA];
 const DAY = 86400000, now = new Date(), thisYear = now.getFullYear();
 const today = Date.UTC(thisYear, now.getMonth(), now.getDate());
 const utc = s => { const [y, m, d] = s.split("-").map(Number); return Date.UTC(y, m - 1, d); };
@@ -349,6 +436,7 @@ function officeList(body, r) {
       const line = add(box, "div", "", "pick");
       for (const name of names) {
         const b = add(line, "button", name), id = office + "|" + name;  // 이름이 같은 우체국이 청마다 있을 수 있다
+        if (SHORT[gradeOf(name)]) add(b, "small", SHORT[gradeOf(name)]);
         b.type = "button";
         b.setAttribute("aria-pressed", have.has(id));
         b.addEventListener("click", () => {
@@ -374,8 +462,48 @@ function officeList(body, r) {
     note.setAttribute("role", "status");
     out.hidden = true; out.readOnly = true; out.rows = 6;
   };
+  const own = /^[가-힣]{2}$/.test(r["지역"]) && !["전국", "해외", "미확인"].includes(r["지역"]) ? r["지역"] : "";
+  if (few) for (const name of Object.values(groups).flat()) officeFacts(box, name, own);
   if (few) fill();
   else box.addEventListener("toggle", () => { if (box.open && box.children.length === 1) fill(); });  // 펼칠 때 한 번만 만든다
+}
+// ---- 우체국: 점심시간·개국·폐국·위치
+const OFFICES = DATA.offices;
+const officeKey = s => (s || "").replace(/\([^()]*\)|\*|\s/g, "").replace(/(우편취급국|우체국|취급국|우편취급소|출장소|우편)$/, "").replace("우체국", "");
+const noticeUrl = id => id ? `https://www.koreapost.go.kr/user/bbs/kpost/94/279/bbsDataView/${id}.do` : "";
+const kindText = e => e["종류"] === "이전" ? "이전(새 자리 업무 시작)" : e["새이름"] ? `${e["종류"]} → ${fullName({ ...e, "이름": e["새이름"] })}` : e["종류"];  // 이전의 날짜는 새 청사에서 일을 시작하는 날
+const fullName = e => e["이름"] + (/취급/.test(e["급"]) ? "우편취급국" : /출장/.test(e["급"]) ? "우편출장소" : "우체국");
+const eventsOf = new Map();
+for (const e of OFFICES.events) eventsOf.set(e["이름"], [...(eventsOf.get(e["이름"]) || []), e]);
+function lunchNow(time, at) {
+  const hm = String(at.getHours()).padStart(2, "0") + ":" + String(at.getMinutes()).padStart(2, "0"), [from, to] = time.split("~");
+  return at.getDay() % 6 !== 0 && hm >= from && hm < to;
+}
+// 시행일 전에는 이전 시간이 지금 시간이다. 이전 시간을 모르면(null) 예정만 보여준다
+function lunchText([time, , trial, , from, before, draft], at = new Date()) {
+  const wait = from && utc(from) > today, current = wait ? before : time;
+  const next = wait ? `${day(from)}부터 ${time || "휴무 없음"}` : "";
+  const text = !wait ? current || "없음" : current == null ? `예정: ${next}` : `지금 ${current || "휴무 없음"}, ${next}`;
+  const tags = [trial && "시범", draft && "아직 확정 아님"].filter(Boolean).join(" · ");
+  return `점심 휴무 ${text}${tags ? ` (${tags})` : ""}${current && lunchNow(current, at) ? " · 지금 휴무 중" : ""}`;
+}
+// 같은 이름의 다른 지역 우체국과 섞이지 않게 지방우정청 → 시·도로 맞춘다
+const AREAS = { "서울청": ["서울"], "경인청": ["경기", "인천"], "부산청": ["부산", "울산", "경남"], "충청청": ["대전", "세종", "충남", "충북"],
+  "전남청": ["광주", "전남"], "경북청": ["대구", "경북"], "전북청": ["전북"], "강원청": ["강원"], "제주청": ["제주"] };
+const within = (sido, areas) => !sido || !areas || areas.some(a => sido.includes(a));  // sido는 '전남광주'처럼 둘일 수 있다
+// 관서 등급: 공고·지도 이름에서 확인된 곳만. 없으면 빈 글
+const gradeOf = name => OFFICES.grade[officeKey(name)] || "";
+const SHORT = { "총괄국": "총괄", "6급": "6급", "별정국": "별정", "취급국": "취급", "출장소": "출장" };
+function officeFacts(box, name, sido) {
+  const key = officeKey(name), lunch = OFFICES.lunch[key];
+  if (lunch && within(sido, AREAS[lunch[3]])) {
+    const p = add(box, "p", `${name} ${lunchText(lunch)} `, "hint");
+    if (lunch[1]) link(p, noticeUrl(lunch[1]), "공고");
+  }
+  for (const e of (eventsOf.get(key) || []).filter(e => within(sido, AREAS[e["청"]]))) {
+    const p = add(box, "p", `${fullName(e)} ${kindText(e)} ${day(e["날짜"])}${e["마지막영업일"] ? ` · 마지막 영업 ${day(e["마지막영업일"])}` : ""} `, "hint");
+    link(p, e["원문"], "공고");
+  }
 }
 function stampCard(r) {
   const date = r["발행일"], posted = r["공고일"] || "";
@@ -401,8 +529,14 @@ function markCard(r) {
   else if (r["끝"] === FOREVER && start <= today) { big = "상시"; small = r["시작"].slice(0, 4) + "부터"; }
   else if (start > today) { big = Math.round((start - today) / DAY) + "일"; small = "뒤 시작"; tone = ""; }
   else if (left <= 1) { big = left ? "내일" : "오늘"; small = "마감"; tone = "urgent"; }
+  const spots = DATA.lists[r["명단"]] ? Object.values(DATA.lists[r["명단"]]).flat().length : 0;
+  const where = [r["지역"] && (r["지역"].includes(",") ? "여러 시·도" : r["지역"]), spots && spots + "곳"].filter(Boolean).join(" ");
+  // 주말·공휴일은 우체국이 쉬어 소인이 안 된다. 우표전시회장 현장만 예외(2026-12-11 대표 확인)
+  const fair = /전시회|우표전|전시장/.test(r["이름"] + r["사용관서"]);
+  const weekend = [["첫날", r["시작"]], ["마지막 날", r["끝"]]].filter(([, d]) => d && d !== FOREVER && utc(d) >= today && /[토일]/.test(week(d)));
   const [box, body] = row(big, small, tone, clean(r["이름"]),
-    r["시작"] ? `${r["지역"] ? (r["지역"].includes(",") ? "여러 시·도" : r["지역"]) + " · " : ""}${day(r["시작"])} ~ ${until(r)}` : "원문 확인 · 공고 " + (r["공고일"] || ""), "", "");
+    r["시작"] ? `${where ? where + " · " : ""}${day(r["시작"])} ~ ${until(r)}` : "원문 확인 · 공고 " + (r["공고일"] || ""), weekend.length && !fair ? "주말 휴무" : "", "warn");
+  if (weekend.length) add(body, "p", `${weekend.map(([what, d]) => `${what} ${day(d)}`).join(", ")}은 주말입니다. ${fair ? "우표전시회장 현장에서는 주말·공휴일에도 소인할 수 있습니다." : "주말·공휴일은 우체국이 쉬어 소인할 수 없습니다. 우표전시회장 현장만 예외입니다."}`, "hint");
   table(body, [["사용기간", r["시작"] && `${day(r["시작"])} ~ ${r["끝"] === FOREVER ? "계속" : day(r["끝"])}`], ...["지역", "구분", "사용관서", "디자이너", "공고번호"].map(k => [k, r[k]])], r["원문"],
     ["날짜도장", `${clean(r["이름"])} · ${r["시작"] || r["공고일"]}`]);
   maps(body, r["사용관서"], r["지역"]);
@@ -465,11 +599,28 @@ const events = [
     const first = r["시작"] >= todayIso, last = r["끝"] !== "9999-12-31" && r["끝"] >= todayIso;
     if (first && last && r["시작"] === r["끝"]) return [{ date: r["시작"], kind: "하루", mark: r }];
     return [...(first ? [{ date: r["시작"], kind: "첫날", mark: r }] : []), ...(last ? [{ date: r["끝"], kind: "마지막", mark: r }] : [])];
-  })
+  }),
+  ...OFFICES.events.filter(e => ["개국", "폐국"].includes(e["종류"])).map(e => e["종류"] === "개국"
+    ? { date: e["날짜"], kind: "개국", office: e } : { date: e["마지막영업일"] || e["날짜"], kind: e["마지막영업일"] ? "마지막" : "폐국", office: e })
+    .filter(e => e.date >= todayIso)
 ].sort((a, b) => a.date.localeCompare(b.date));
+// 우체국 소식의 시·도: 주소 앞머리, 없으면 낸 지방우정청의 담당 지역
+function officeAreas(e) {
+  const at = (e["주소"] || "").match(/^(전남광주|서울|부산|대구|인천|광주|대전|울산|세종|경기|강원|제주|충청북|충청남|충북|충남|전라북|전라남|전북|전남|경상북|경상남|경북|경남)/);
+  if (!at) return AREAS[e["청"]] || [];
+  return at[1] === "전남광주" ? ["전남", "광주"] : [at[1].replace(/^(충|전|경)(청|라|상)([남북])$/, "$1$3")];
+}
 function goCard(e) {
   const left = Math.round((utc(e.date) - today) / DAY), when = left ? `D-${left}` : "오늘";
   if (e.plan) return row(short(e.date), "발행", left ? "" : "urgent", e.plan["내역"], `${week(e.date)}요일 · 발행계획`, when, "plain")[0];
+  if (e.office) {
+    const [box, body] = row(short(e.date), e.kind, left ? "soft" : "urgent", fullName(e.office) + " " + e.office["종류"], [`${week(e.date)}요일`, e.office["급"], e.office["주소"]].filter(Boolean).join(" · "), when, "plain");
+    const lunch = OFFICES.lunch[e.office["이름"]], areas = officeAreas(e.office);
+    if (lunch) add(body, "p", lunchText(lunch), "hint");
+    link(body, e.office["원문"], "공고 원문 보기");
+    maps(body, fullName(e.office), areas.length === 1 ? areas[0] : "");
+    return box;
+  }
   const box = e.mark ? markCard(e.mark) : stampCard(e.stamp);
   const side = box.querySelector(".when");
   side.className = "when " + (left ? "soft" : "urgent");
@@ -560,7 +711,7 @@ function show() {
   const found = marks.filter(r => ok(r, yearOf(r["시작"])));
   const now_ = own ? found.filter(inArea) : found;
   fill("marks", now_, markCard, Infinity);
-  const going = events.filter(e => { const r = e.mark || e.stamp || e.plan; return ok(r, yearOf(e.date)) && (!e.mark || v !== "go" || inArea(r)); });
+  const going = events.filter(e => { const r = e.mark || e.stamp || e.plan || e.office; return ok(r, yearOf(e.date)) && (v !== "go" || (e.mark ? inArea(r) : !e.office || !area || officeAreas(r).includes(area))); });
   fill("go", going, goCard, Infinity);
   const month = monthly.filter(r => ok(r, yearOf(r["발행일"])));
   fill("month", month, stampCard, Infinity);
@@ -595,10 +746,11 @@ function show() {
   $("searchYear").value = picked;
 
   $("s-home").hidden = !brief;
-  for (const s of document.querySelectorAll("[data-view]")) s.hidden = brief || (v === "all" ? s.dataset.view === "go" : s.dataset.view !== v);
+  for (const s of document.querySelectorAll("[data-view]")) s.hidden = v === "all" ? brief || EXTRA.includes(s.dataset.view) : s.dataset.view !== v;
+  if (v === "all" && brief) $("s-home").hidden = false;
   // 통합 검색에서는 빈 구역을 접는다(모두 비면 안내를 남긴다)
   if (v === "all" && filtering) {
-    const sections = [...document.querySelectorAll('section[data-view]:not([data-view="go"])')];
+    const sections = [...document.querySelectorAll("section[data-view]:not(.extra):not(#s-go)")];
     if (sections.some(s => s.querySelector(".list").childElementCount)) for (const s of sections) s.hidden = !s.querySelector(".list").childElementCount;
   }
   // 날짜도장 탭은 셋 중 하나만. 검색 중 고른 칸이 비면 결과가 있는 칸을 보여준다.
@@ -623,14 +775,15 @@ function show() {
     marks: found.filter(inArea).length + lastsAll.filter(r => inArea(r) && inYear(r)).length + oldAll.filter(r => inArea(r) && inYear(r)).length };
   // 이번 달 우표는 과거 우표에도 들어 있어 합계에서 두 번 세지 않는다
   const total = DATA.stamps.filter(r => (withTitles || r["발행일"]) && ok(r, yearOf(r["발행일"] || r["공고일"]))).length + count.plan + found.length + lastsAll.length + oldAll.length;
-  $("apply").textContent = `결과 ${v === "all" ? total : count[v]}건 보기`;
+  $("apply").textContent = `결과 ${v === "all" ? total : count[v] ?? total}건 보기`;
   $("found").hidden = !filtering;
-  $("status").textContent = filtering ? `검색 결과 ${v === "all" ? total : count[v]}건` : "";
+  $("status").textContent = filtering ? `검색 결과 ${v === "all" ? total : count[v] ?? total}건` : "";
   chips("found", [["all", `전체 ${total}`], ["search", `우표 ${there.search}`], ["marks", `날짜도장 ${there.marks}`], ["plan", `발행계획 ${there.plan}`],
     ["month", `이달 ${there.month}`]], v, k => { location.hash = k; });
   for (const a of document.querySelectorAll("nav a")) a.hash === "#" + v ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current");
+  if (v === "my") collection();
 }
-const again = () => { shown = shownPast = 40; shownAlways = 10; tapped = false; show(); };
+const again = () => { shown = shownPast = 40; shownAlways = 10; tapped = false; if (["my", "here", "office", "about"].includes(view())) location.hash = "all"; show(); };
 for (const id of IDS) $(id).addEventListener("input", again);
 $("bar").addEventListener("submit", e => { e.preventDefault(); document.activeElement.blur(); scrollTo(0, 0); });
 $("openSheet").addEventListener("click", () => $("sheet").showModal());
@@ -674,9 +827,289 @@ if (DATA.failed.length) {
   add($("warning"), "strong", `공고 ${DATA.failed.length}건을 읽지 못해 빠진 항목이 있을 수 있습니다.`);
   notices(add($("warning"), "ul"), DATA.failed);
 }
+// ---- 내 수집 현황: 체크한 기록(have|원문|이름|시작)을 모아 본다
+const savedKeys = prefix => { try { return Object.keys(localStorage).filter(k => k.startsWith(prefix) && store.get(k).size); } catch { return []; } };
+const haveKeys = () => savedKeys("have|");
+function collection() {
+  const known = new Map();
+  for (const r of [...DATA.postmarks, ...DATA.marks]) known.set(`have|${r["원문"]}|${r["이름"]}|${r["시작"]}`, r);
+  const keys = haveKeys(), offices = new Set(), areas = {}, byGrade = {};
+  let checks = 0;
+  for (const k of keys) for (const id of store.get(k)) {
+    const [area, name] = [id.slice(0, id.indexOf("|")), id.slice(id.indexOf("|") + 1)];
+    checks++;
+    if (offices.has(officeKey(name))) continue;
+    offices.add(officeKey(name));
+    areas[area || "기타"] = (areas[area || "기타"] || 0) + 1;
+    byGrade[gradeOf(name) || "미확인"] = (byGrade[gradeOf(name) || "미확인"] || 0) + 1;
+  }
+  const sum = $("mySum");
+  sum.replaceChildren();
+  add(sum, "p", keys.length ? `도장 ${keys.length}종 · 소인 ${checks}개 · 우체국 ${offices.size}곳` : "아직 체크한 것이 없습니다. 날짜도장을 열고 '찍는 곳'에서 가진 우체국을 누르세요.", "near");
+  if (!keys.length) add(sum, "a", "날짜도장 보러 가기").href = "#marks";
+  if (keys.length) add(sum, "p", "우체국 수(지방청별): " + Object.entries(areas).sort((a, b) => b[1] - a[1]).map(([a, n]) => `${a} ${n}`).join(" · "), "hint");
+  if (keys.length) add(sum, "p", "등급별: " + Object.entries(byGrade).sort((a, b) => b[1] - a[1]).map(([g, n]) => `${g} ${n}`).join(" · "), "hint");
+  const visits = savedKeys("visit|").flatMap(k => {
+    const all = [...store.get(k)], [, sido, name] = k.split("|");
+    return all.filter(isDate).map(d => [d, sido, name, all.filter(x => x.startsWith(d + "|")).map(x => x.split("|").slice(2).join("|"))]);
+  });
+  if (visits.length) {
+    add(sum, "p", `다녀온 우체국 ${new Set(visits.map(v => v[1] + v[2])).size}곳 · 방문 ${visits.length}번`, "near");
+    const list = add(sum, "ul", "", "visits");
+    for (const [date, sido, name, got] of visits.sort((a, b) => b[0].localeCompare(a[0])).slice(0, 30)) add(list, "li", `${day(date)} ${name}${sido ? ` (${sido})` : ""}${got.length ? ` — ${got.join(", ")}` : ""}`);
+  }
+  $("myList").replaceChildren(...keys.map(k => known.get(k)).filter(Boolean).sort((a, b) => b["시작"].localeCompare(a["시작"])).map(markCard));
+}
+$("backup").addEventListener("click", () => {
+  const text = JSON.stringify(Object.fromEntries([...haveKeys(), ...savedKeys("visit|")].map(k => [k, [...store.get(k)]])));
+  $("backupText").value = text;
+  $("backupText").select();
+  const done = ok => { $("backupNote").textContent = ok ? "복사했습니다. 카톡 '나와의 채팅'에 붙여 두세요." : "위 글을 길게 눌러 복사하세요."; };
+  navigator.clipboard ? navigator.clipboard.writeText(text).then(() => done(true), () => done(false)) : done(false);
+});
+// 불러오기는 기존 기록에 더하기만 한다(지우지 않는다)
+$("restore").addEventListener("click", () => {
+  let data;
+  try { data = JSON.parse($("backupText").value); } catch {}
+  const rows = data && !Array.isArray(data) && typeof data === "object"
+    ? Object.entries(data).filter(([k, v]) => /^(have|visit)\|/.test(k) && Array.isArray(v) && v.every(x => typeof x === "string")) : [];
+  if (!rows.length) { $("backupNote").textContent = "백업 글이 아닙니다. 만든 글을 통째로 붙여 넣으세요."; return; }
+  const saved = rows.every(([k, v]) => store.set(k, new Set([...store.get(k), ...v])));
+  $("backupNote").textContent = saved ? `도장 ${rows.filter(([k]) => k[0] === "h").length}종 · 우체국 방문 ${rows.filter(([k]) => k[0] === "v").length}곳을 불러왔습니다.` : "저장하지 못했습니다. 브라우저 설정을 확인하세요.";
+  collection();
+});
+// ---- 지금 여기: 가까운 우체국의 도장. 위치는 기기 안에서만 쓴다
+let stampsAt;
+function usable(key, sido) {
+  if (!stampsAt) {
+    stampsAt = new Map();
+    for (const r of [...marks.filter(r => utc(r["시작"]) <= today), ...always]) {
+      const area = r["지역"] && !/전국|해외|미확인/.test(r["지역"]) ? r["지역"].split(", ") : null;
+      const names = DATA.lists[r["명단"]] ? Object.entries(DATA.lists[r["명단"]]).flatMap(([office, v]) => v.map(n => [n, AREAS[office] || area]))
+        : named(r["사용관서"]).map(n => [n, area]);
+      for (const [name, areas] of names) {
+        const k = officeKey(name), list = stampsAt.get(k) || [];
+        if (!list.some(x => x.r === r)) stampsAt.set(k, [...list, { r, areas }]);
+      }
+    }
+  }
+  // 지역을 모르는 도장은 그 이름의 지도 점이 하나뿐일 때만 잇는다
+  const only = (OFFICES.geo[key] || []).length <= 3;
+  return (stampsAt.get(key) || []).filter(x => x.areas ? within(sido, x.areas) : only).map(x => x.r);
+}
+function meters(lat, lon, toLat, toLon) {
+  const rad = Math.PI / 180;
+  return Math.hypot((toLon - lon) * rad * Math.cos(lat * rad), (toLat - lat) * rad) * 6371000;
+}
+function nearest(lat, lon, limit = 20000) {
+  const out = [];
+  for (const [key, at] of Object.entries(OFFICES.geo)) {
+    let best;
+    for (let i = 0; i < at.length; i += 3) {
+      const m = meters(lat, lon, at[i], at[i + 1]);
+      if (!best || m < best.m) best = { key, m, spot: [at[i], at[i + 1]], sido: at[i + 2] };
+    }
+    if (best.m <= limit) out.push(best);
+  }
+  // 같은 자리에 '가평'과 '부산가평'처럼 두 이름이 있으면 긴 이름만 남긴다
+  return out.sort((a, b) => a.m - b.m).filter(o => !out.some(p => p.key !== o.key && p.key.endsWith(o.key) && meters(...o.spot, ...p.spot) < 50));
+}
+const far = m => m < 1000 ? `${Math.round(m / 10) * 10}m` : `${(m / 1000).toFixed(1)}km`;
+const GRADES = [["", "전체"], ["총괄국", "총괄국"], ["6급|별정국|출장소", "6급·별정·출장"], ["취급국", "취급국"], ["-", "등급 미확인"]];
+let pickedGrade = "", seen = null;  // 고른 등급, 마지막으로 찾은 자리
+// 방문 기록 visit|시도|이름 → 날짜, '날짜|도장|이름', '날짜|받은것|종류'. 날짜만 있던 기록도 그대로 읽힌다
+const GOT = ["백봉", "초일봉투", "자작봉투", "관제엽서", "기타"];
+const isDate = s => /^\d{4}-\d\d-\d\d$/.test(s);
+// 그 우체국이 이 도장의 '찍는 곳'에서 갖는 식별값(보유 체크와 같은 모양)
+function spotId(r, key, sido) {
+  const names = named(r["사용관서"]), groups = DATA.lists[r["명단"]] || (names.length && { "": names });
+  const area = r["지역"] && !/전국|해외|미확인/.test(r["지역"]) ? r["지역"].split(", ") : null;
+  for (const [office, list] of Object.entries(groups || {})) {
+    const name = within(sido, AREAS[office] || area) && list.find(n => officeKey(n) === key);
+    if (name) return office + "|" + name;
+  }
+}
+const stampsOn = (o, date) => [...open.values(), ...pastMarks].filter(r => r["시작"] && r["시작"] <= date && date <= r["끝"] && spotId(r, o.key, o.sido));
+function visitEditor(box, o, date, changed = () => {}) {
+  const key = `visit|${o.sido}|${o.key}`, when = date === todayIso ? "오늘" : day(date);
+  const b = add(box, "button", "", "btn"), more = add(box, "div");
+  b.type = "button";
+  let sure = false;
+  const save = set => { const ok = store.set(key, set); changed(); return ok; };
+  const warn = () => add(more, "p", "이 브라우저는 저장을 막고 있어 닫으면 사라집니다.", "hint");
+  const picks = (title, kind, choices) => {
+    add(more, "p", title, "hint");
+    const line = add(more, "div", "", "pick");
+    for (const [text, r] of choices) {
+      const c = add(line, "button", text), id = `${date}|${kind}|${text}`;
+      c.type = "button";
+      c.setAttribute("aria-pressed", store.get(key).has(id));
+      c.addEventListener("click", () => {
+        const set = store.get(key), on = !set.has(id);
+        on ? set.add(id) : set.delete(id);
+        sure = false;
+        c.setAttribute("aria-pressed", on);
+        // 고른 도장은 '가진 곳'에도 넣는다. 잘못 눌러 해제해도 가진 곳은 지우지 않는다
+        if (on && r) { const have = `have|${r["원문"]}|${r["이름"]}|${r["시작"]}`; store.set(have, store.get(have).add(spotId(r, o.key, o.sido))); }
+        if (!save(set)) warn();
+      });
+    }
+  };
+  const render = () => {
+    const set = store.get(key), on = set.has(date), others = [...set].filter(d => isDate(d) && d !== date).sort();
+    sure = false;
+    b.textContent = on ? `✓ ${when} 다녀옴 (누르면 취소)` : `${when} 다녀옴` + (others.length ? ` · 지난 방문 ${day(others.at(-1))}` : "");
+    b.setAttribute("aria-pressed", on);
+    more.replaceChildren();
+    if (!on) return;
+    if (/[토일]/.test(week(date))) add(more, "p", "주말은 우체국 휴무일입니다. 우표전시회장에서 받은 소인일 때 남기세요.", "hint");
+    picks("받은 도장 (고르면 '가진 곳'에도 표시)", "도장", [...stampsOn(o, date).map(r => [clean(r["이름"]) + (r["시작"] === date ? " (첫날)" : ""), r]), ["일반 일부인"]]);
+    picks("무엇에 받았나", "받은것", GOT.map(g => [g]));
+  };
+  b.addEventListener("click", () => {
+    const set = store.get(key);
+    if (set.has(date)) {
+      const details = [...set].filter(x => x.startsWith(date + "|"));
+      if (details.length && !sure) { sure = true; b.textContent = "한 번 더 누르면 이 날 기록을 지웁니다"; return; }
+      [date, ...details].forEach(x => set.delete(x));
+    } else set.add(date);
+    const ok = save(set);
+    render();
+    if (!ok) warn();
+  });
+  render();
+}
+function showNearby(lat, lon) {
+  seen = [lat, lon];
+  $("grades").hidden = false;
+  chips("grades", GRADES, pickedGrade, g => { pickedGrade = g; showNearby(...seen); });
+  const wanted = o => !pickedGrade || (pickedGrade === "-" ? !gradeOf(o.key) : pickedGrade.split("|").includes(gradeOf(o.key)));
+  const all = nearest(lat, lon).filter(wanted);
+  // 가까운 5곳과, 20km 안에서 지금 도장이 있는 곳
+  const list = all.filter((o, i) => i < 5 || usable(o.key, o.sido).length).slice(0, 12);
+  $("hereNote").textContent = list.length ? `20km 안 우체국 ${all.length}곳 중 ${list.length}곳` : "20km 안에서 지도 위치를 아는 우체국이 없습니다.";
+  $("nearby").replaceChildren(...list.map(o => {
+    const box = document.createElement("div");
+    box.className = "card";
+    add(box, "p", `${o.key} · ${gradeOf(o.key) || "등급 미확인"} · ${far(o.m)}`, "near");
+    officeFacts(box, o.key, o.sido);
+    const full = o.key + (gradeOf(o.key) === "취급국" ? "우편취급국" : "우체국");
+    outside(box, "https://map.naver.com/p/search/" + encodeURIComponent((o.sido.length === 2 ? o.sido + " " : "") + full), "네이버지도");
+    outside(box, `https://map.kakao.com/link/map/${encodeURIComponent(full)},${o.spot[0]},${o.spot[1]}`, "카카오맵");
+    outside(box, report("그 밖", `지금 여기 · ${o.key} (${o.sido})`), "틀린 정보 알리기", "report");
+    visitEditor(box, o, todayIso);
+    const here = usable(o.key, o.sido);
+    if (here.length) add(box, "div", "", "list").append(...here.slice(0, 5).map(markCard));
+    else add(box, "p", "지금 확인되는 날짜도장 없음", "hint");
+    return box;
+  }));
+}
+const gps = { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 };
+const gpsFail = e => { $("hereNote").textContent = e.code === 1 ? "위치 사용이 거절됐습니다. 아이폰 설정에서 위치를 허용해 주세요." : "위치를 알 수 없습니다. 잠시 뒤 다시 눌러 주세요."; };
+$("locate").addEventListener("click", () => {
+  if (!navigator.geolocation) { $("hereNote").textContent = "이 브라우저는 위치를 쓸 수 없습니다."; return; }
+  $("hereNote").textContent = "위치를 확인하는 중…";
+  navigator.geolocation.getCurrentPosition(p => showNearby(p.coords.latitude, p.coords.longitude), gpsFail, gps);
+});
+let watching = null, wake = null;
+const keepAwake = () => { if (navigator.wakeLock) navigator.wakeLock.request("screen").then(w => { wake = w; }, () => {}); };
+const alerted = new Set();
+function arrive(lat, lon) {
+  const o = nearest(lat, lon, 300).find(o => usable(o.key, o.sido).length && !alerted.has(o.key));
+  if (!o) return;
+  alerted.add(o.key);
+  const text = `${o.key}우체국 근처입니다. ${usable(o.key, o.sido).slice(0, 3).map(r => clean(r["이름"])).join(", ")} 도장 공고가 있는 곳입니다.`;
+  showNearby(lat, lon);
+  $("hereNote").textContent = text;
+  if (navigator.vibrate) navigator.vibrate(300);
+  if (window.Notification && Notification.permission === "granted" && navigator.serviceWorker)
+    navigator.serviceWorker.ready.then(w => w.showNotification("우표 안내", { body: text, icon: "icon-192.png" })).catch(() => {});
+}
+$("watch").addEventListener("click", () => {
+  const button = $("watch");
+  if (watching !== null) {
+    navigator.geolocation.clearWatch(watching);
+    watching = null;
+    if (wake) wake.release().catch(() => {});
+    button.textContent = "방문 알림 켜기 (화면을 켜 둔 동안)";
+    button.setAttribute("aria-pressed", "false");
+    return;
+  }
+  if (!navigator.geolocation) { $("hereNote").textContent = "이 브라우저는 위치를 쓸 수 없습니다."; return; }
+  if (window.Notification && Notification.permission === "default") Notification.requestPermission();
+  keepAwake();
+  watching = navigator.geolocation.watchPosition(p => arrive(p.coords.latitude, p.coords.longitude), gpsFail, gps);
+  button.textContent = "방문 알림 끄기";
+  button.setAttribute("aria-pressed", "true");
+  $("hereNote").textContent = "알림을 켰습니다. 도장 공고가 있는 우체국 300m 안에 오면 알려 드립니다.";
+});
+// ---- 지난 방문 추가
+function findPast() {
+  const q = officeKey($("pastName").value), date = $("pastDate").value;
+  const found = q ? Object.entries(OFFICES.geo).filter(([k]) => k.includes(q)).sort((a, b) => (b[0] === q) - (a[0] === q))
+    .flatMap(([k, at]) => [...new Set(at.filter((_, i) => i % 3 === 2))].map(sido => ({ key: k, sido }))).slice(0, 12) : [];
+  if (q && !found.some(o => o.key === q)) found.push({ key: q, sido: "" });
+  $("pastEdit").replaceChildren();
+  $("pastFound").replaceChildren(...found.map(o => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = `${o.key} (${o.sido || "지도에 없음"})`;
+    b.addEventListener("click", () => {
+      $("pastEdit").replaceChildren();
+      if (!isDate(date) || date > todayIso) { add($("pastEdit"), "p", "오늘이나 지난 날짜를 골라 주세요.", "hint"); return; }
+      add($("pastEdit"), "p", `${o.key} · ${day(date)}`, "near");
+      visitEditor($("pastEdit"), o, date, collection);
+    });
+    return b;
+  }));
+}
+$("pastDate").value = $("pastDate").max = todayIso;
+$("pastName").addEventListener("input", findPast);
+$("pastDate").addEventListener("change", findPast);
+// ---- 우체국 소식
+for (const e of OFFICES.events) {
+  const li = add($("officeEvents"), "li", `${day(e["날짜"])} ${fullName(e)} ${kindText(e)}${e["마지막영업일"] ? ` (마지막 영업 ${short(e["마지막영업일"])})` : ""}${e["주소"] ? ` · ${e["주소"]}` : ""} `);
+  link(li, e["원문"], "공고");
+  li.append(" ");
+  outside(li, report("그 밖", `우체국 ${e["종류"]} · ${fullName(e)} · ${e["날짜"]}`), "틀린 정보 알리기", "report");
+}
+$("lunchCount").textContent = `(${Object.keys(OFFICES.lunch).length}곳)`;
+$("lunchQ").addEventListener("input", () => {
+  const q = officeKey($("lunchQ").value);
+  const found = q ? Object.entries(OFFICES.lunch).filter(([k]) => k.includes(q)) : [];
+  $("lunchList").replaceChildren();
+  for (const [name, info] of found.slice(0, 30)) {
+    const li = add($("lunchList"), "li", `${name}${gradeOf(name) ? ` (${gradeOf(name)})` : ""} · ${lunchText(info)} `);
+    if (info[1]) link(li, noticeUrl(info[1]), "공고");
+  }
+  if (q && !found.length) add($("lunchList"), "li", "점심 휴무 공고를 찾지 못했습니다. 휴무가 없다는 뜻은 아닙니다.");
+});
+// ---- 메뉴·글자 크기
+const SIZES = [["1", "보통"], ["1.15", "크게"], ["1.3", "아주 크게"]];
+function resize(value) {
+  for (const e of [document.querySelector("main"), $("menu"), $("sheet")]) e.style.zoom = value;
+  document.querySelector("nav").style.zoom = Math.min(value, 1.15);  // 탭 6개가 줄바꿈되지 않는 한계
+  for (const e of [$("menu"), $("sheet")]) e.style.maxHeight = 88 / value + "vh";  // 확대해도 창 위가 잘리지 않게
+  for (const b of document.querySelectorAll(".size button")) b.setAttribute("aria-pressed", b.value === value);
+}
+for (const [value, text] of SIZES) {
+  const b = add(document.querySelector(".size"), "button", text);
+  b.type = "button"; b.value = value;
+  b.addEventListener("click", () => { try { localStorage.setItem("size", value); } catch {} resize(value); });
+}
+let size = "1";
+try { size = localStorage.getItem("size") || "1"; } catch {}
+resize(SIZES.some(([v]) => v === size) ? size : "1");
+$("openMenu").addEventListener("click", () => $("menu").showModal());
+$("closeMenu").addEventListener("click", () => $("menu").close());
+$("menu").addEventListener("click", e => { if (e.target.closest("a") || (e.target === $("menu") && e.clientY < $("menu").getBoundingClientRect().top)) $("menu").close(); });
 home();
 show();
-document.addEventListener("visibilitychange", () => { if (!document.hidden && new Date().toDateString() !== now.toDateString()) location.reload(); });
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) return;
+  if (new Date().toDateString() !== now.toDateString()) location.reload();
+  else if (watching !== null) keepAwake();  // 다른 앱에 다녀오면 화면 켜 두기가 풀린다
+});
 if (location.protocol === "https:" && "serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 </script>
 </body>

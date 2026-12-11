@@ -431,6 +431,34 @@ def search_postmarks(
 
 
 @mcp.tool(annotations=ToolAnnotations(read_only_hint=True, destructive_hint=False, open_world_hint=False))
+def search_offices(name: Query = "", limit: Annotated[int, Field(ge=1, le=200)] = 30) -> str:
+    """우체국의 점심시간 휴무와 개국·폐국·이전 공고를 찾는다. name=우체국 이름(비우면 최근 개국·폐국만).
+    지방우정청 공고를 자동으로 읽은 것이라 빠지거나 틀릴 수 있다. 목록에 없다고 점심에 문을 연다는 뜻은 아니다."""
+    data = load_collected("offices.json")
+    key = re.sub(r"(우편취급국|우체국|취급국|출장소)$", "", "".join(name.split()))
+    events = [f"- {e['날짜']} {e['이름']} {e['종류']}" + ("(새 자리 업무 시작)" if e["종류"] == "이전" else f"(새 이름 {e['새이름']})" if e.get("새이름") else "") + "".join(f" | {e[k]}" for k in ("급", "주소") if e.get(k))
+              + (f" (마지막 영업 {e['마지막영업일']})" if e["마지막영업일"] else "") + f" | 원문 {e['원문']}"
+              for e in data["events"] if key in e["이름"]]
+    grades = data.get("grades", {})
+    today = time.strftime("%Y-%m-%d")
+
+    def hours(v):  # 시행일 전에는 이전 시간이 지금 시간. 이전 시간을 모르면 예정만 쓴다
+        if v.get("시행일", "") <= today:
+            text = v["시간"] or "휴무 없음"
+        else:
+            before = v.get("이전")
+            now = "예정: " if before is None else f"지금 {before or '휴무 없음'}, "
+            text = f"{now}{v['시행일']}부터 {v['시간'] or '휴무 없음'}"
+        return text + (" (시범)" if v.get("시범") else "") + (" (아직 확정 아님)" if v.get("예고") else "")
+
+    lunch = [f"- {k}" + (f"({grades[k]})" if k in grades else "") + f" 점심 휴무 {hours(v)} | 원문 {v['원문']}"
+             for k, v in data["lunch"].items() if key and key in k]
+    lines = (lunch + events)[:limit]
+    count = f"점심 휴무 {len(lunch)}곳, 개국·폐국 등 {len(events)}건" + (f" 중 {limit}줄 표시" if len(lunch + events) > limit else "")
+    return "\n".join([NOTICE_WARNING, *map(safe, lines or ["일치하는 우체국 공고 없음"]), NOTICE_END, f"({count})"])
+
+
+@mcp.tool(annotations=ToolAnnotations(read_only_hint=True, destructive_hint=False, open_world_hint=False))
 def portal_link() -> str:
     """한국우표포털·우정사업본부·e카탈로그의 바로가기 주소. 이 서버는 포털에 접속하지 않으므로 사용자가 직접 연다."""
     portal = "https://stamp.epost.go.kr"

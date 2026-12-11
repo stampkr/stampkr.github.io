@@ -266,6 +266,124 @@ async function run() {
       make("담양 및 우표전시장, 영월 (전시장, 1층)").querySelectorAll(".pick button").length, !!make("전국 총괄국 (44개 관서 제외)").querySelector(".offices")];
     localStorage.clear(); return got;
   })()`), ["찍는 곳 1곳 · 가진 곳 1", 0, 3, false]);
+  // ⋯ 메뉴에서 새 화면으로 간다. 내 수집·백업·불러오기, 가까운 우체국, 점심시간
+  await tab("all");
+  await click("#openMenu");
+  await click('#menu a[href="#my"]'); await sleep(100);
+  check("메뉴 → 내 수집", [await visible(), await js(`document.getElementById("menu").open`)], [["s-my"], false]);
+  check("수집 기록·백업·불러오기", await js(`(() => {
+    localStorage.clear(); collection();
+    const empty = document.querySelector("#mySum").textContent.startsWith("아직");
+    const r = DATA.postmarks.find(x => x["명단"] !== undefined), k = \`have|\${r["원문"]}|\${r["이름"]}|\${r["시작"]}\`;
+    store.set(k, new Set(["서울청|광화문", "서울청|서대문"])); collection();
+    const sum = document.querySelector("#mySum .near").textContent, rows = document.querySelectorAll("#myList > details").length;
+    document.getElementById("backup").click(); const text = document.getElementById("backupText").value;
+    localStorage.clear(); store.set(k, new Set(["서울청|동대문"]));
+    document.getElementById("backupText").value = text; document.getElementById("restore").click();
+    const merged = store.get(k).size;
+    document.getElementById("backupText").value = '{"size":["x"]}'; document.getElementById("restore").click();
+    const bad = document.getElementById("backupNote").textContent.startsWith("백업 글이 아닙니다");
+    localStorage.clear(); return [empty, sum, rows, merged, bad];
+  })()`), [true, "도장 1종 · 소인 2개 · 우체국 2곳", 1, 3, true]);
+  await js(`location.hash = "here"`); await sleep(100);
+  check("가까운 우체국", await js(`(() => {
+    const [key, at] = Object.entries(OFFICES.geo).find(([k, v]) => v.length === 3 && usable(k, v[2]).length);
+    showNearby(at[0], at[1]);
+    const first = document.querySelector("#nearby .card .near").textContent;
+    arrive(at[0], at[1]);
+    return [first.endsWith("0m"), document.querySelectorAll("#nearby .list > details").length > 0, document.getElementById("hereNote").textContent.includes("우체국 근처입니다"), nearest(0, 0).length];
+  })()`), [true, true, true, 0]);
+  check("다녀옴 기록·백업", await js(`(() => {
+    localStorage.clear();
+    const [key, at] = Object.entries(OFFICES.geo).find(([k, v]) => v.length === 3);
+    showNearby(at[0], at[1]);
+    const b = [...document.querySelectorAll("#nearby .card button")].find(e => e.textContent === "오늘 다녀옴");
+    b.click(); collection();
+    const sum = document.querySelector("#mySum").textContent.includes("다녀온 우체국 1곳 · 방문 1번");
+    document.getElementById("backup").click(); const text = document.getElementById("backupText").value;
+    b.click(); const off = savedKeys("visit|").length;
+    document.getElementById("backupText").value = text; document.getElementById("restore").click();
+    const back = savedKeys("visit|").length;
+    localStorage.clear(); return [sum, off, back];
+  })()`), [true, 0, 1]);
+  check("방문 기록의 도장·받은 것", await js(`(() => {
+    localStorage.clear();
+    const [key, at] = Object.entries(OFFICES.geo).find(([k, v]) => v.length === 3 && stampsOn({ key: k, sido: v[2] }, todayIso).length);
+    const box = document.createElement("div"), o = { key, sido: at[2] };
+    visitEditor(box, o, todayIso);
+    const b = box.querySelector("button"); b.click();
+    box.querySelector(".pick button").click();
+    [...box.querySelectorAll(".pick button")].find(e => e.textContent === "백봉").click();
+    const kept = store.get("visit|" + o.sido + "|" + key).size, have = savedKeys("have|").length;
+    collection(); const listed = document.querySelector("#mySum .visits li").textContent.includes("백봉");
+    b.click(); const asked = b.textContent.startsWith("한 번 더"); b.click();
+    const left = savedKeys("visit|").length;
+    localStorage.clear(); return [kept, have, listed, asked, left];
+  })()`), [3, 1, true, true, 0]);
+  check("지난 방문 추가", await js(`(() => {
+    localStorage.clear();
+    const date = document.getElementById("pastDate"), name = document.getElementById("pastName");
+    date.value = "2026-01-05"; name.value = Object.keys(OFFICES.geo)[0]; name.dispatchEvent(new Event("input"));
+    document.querySelector("#pastFound button").click();
+    document.querySelector("#pastEdit button").click();
+    const saved = savedKeys("visit|").map(k => store.get(k).has("2026-01-05"));
+    date.value = "2099-01-05"; date.dispatchEvent(new Event("change"));
+    document.querySelector("#pastFound button").click();
+    const refused = document.querySelector("#pastEdit").textContent.includes("지난 날짜");
+    localStorage.clear(); name.value = ""; name.dispatchEvent(new Event("input")); return [saved, refused];
+  })()`), [[true], true]);
+  check("명단 곳 수 표시", await js(`(() => {
+    const r = DATA.postmarks.find(x => x["명단"] !== undefined && x["시작"]);
+    return markCard(r).querySelector(".meta").textContent.includes(Object.values(DATA.lists[r["명단"]]).flat().length + "곳 · ");
+  })()`), true);
+  check("주말 확인 안내", await js(`(() => {
+    const card = (a, b, name = "시험") => markCard({ "이름": name, "시작": a, "끝": b, "사용관서": "", "지역": "", "원문": "https://www.koreapost.go.kr/x" }).textContent.includes("주말 휴무");
+    return [card("2099-01-02", "2099-01-03"), card("2099-01-05", "2099-01-06"), card("2020-01-04", "2020-01-05"), card("2099-01-02", "2099-01-03", "대한민국 우표전시회")];
+  })()`), [true, false, false, false]);
+  // 다른 시·도의 같은 이름에는 도장을 잇지 않는다
+  check("지역이 다르면 잇지 않음", await js(`(() => {
+    usable("x", "서울");
+    stampsAt.set("시험국", [{ r: 1, areas: ["경기"] }, { r: 2, areas: null }]);
+    OFFICES.geo["시험국"] = [37, 127, "경기", 35, 129, "부산"];
+    const got = [usable("시험국", "경기"), usable("시험국", "부산"), usable("시험국", "전남광주"), within("전남광주", ["광주"])];
+    stampsAt.delete("시험국"); delete OFFICES.geo["시험국"]; return got;
+  })()`), [[1], [], [], true]);
+  // 등급 표시와 고르기
+  check("등급 고르기", await js(`(() => {
+    const [key, at] = Object.entries(OFFICES.geo).find(([k]) => OFFICES.grade[k] === "총괄국");
+    showNearby(at[0], at[1]);
+    document.querySelectorAll("#grades button")[1].click();
+    const titles = [...document.querySelectorAll("#nearby .card .near")].map(e => e.textContent);
+    document.querySelectorAll("#grades button")[0].click();
+    return [titles.length > 0, titles.every(t => t.includes("· 총괄국 ·"))];
+  })()`), [true, true]);
+  check("찍는 곳 등급", await js(`(() => {
+    const c = markCard({ "이름": "시험", "시작": "2026-01-01", "끝": "2026-01-02", "사용관서": Object.keys(OFFICES.grade).find(k => OFFICES.grade[k] === "총괄국"), "지역": "", "원문": "https://www.koreapost.go.kr/x" });
+    return c.querySelector(".pick button small").textContent;
+  })()`), "총괄");
+  check("우체국 소식의 시·도", await js(`[officeAreas({ "주소": "충청남도 금산군", "청": "충청청" }), officeAreas({ "주소": "파주시 탄현면", "청": "경인청" }), officeAreas({ "주소": "전남광주통합특별시 서구", "청": "전남청" }), officeAreas({ "주소": "대구시 달서구", "청": "경북청" })]`),
+    [["충남"], ["경기", "인천"], ["전남", "광주"], ["대구"]]);
+  await js(`location.hash = "office"`); await sleep(100);
+  const lunchName = Object.keys(D.offices.lunch)[0];
+  await type("lunchQ", lunchName + "우체국");
+  check("점심시간 찾기", await js(`document.querySelector("#lunchList li").textContent.includes(OFFICES.lunch[Object.keys(OFFICES.lunch)[0]][0])`), true);
+  check("점심 시행일·예고", await js(`[
+    lunchText(["12:00~13:00", "", false, "", "2099-01-05", "11:30~12:30", false], new Date(2026, 11, 11, 11, 40)),
+    lunchText(["12:00~13:00", "", false, "", "2099-01-05", null, true], new Date(2026, 11, 11, 12, 30)),
+    lunchText(["12:00~13:00", "", false, "", "2020-01-06", null, false], new Date(2026, 11, 11, 14, 0))]`),
+    ["점심 휴무 지금 11:30~12:30, 2099.1.5.(월)부터 12:00~13:00 · 지금 휴무 중", "점심 휴무 예정: 2099.1.5.(월)부터 12:00~13:00 (아직 확정 아님)", "점심 휴무 12:00~13:00"]);
+  check("점심 시간 판정", await js(`[lunchNow("12:00~13:00", new Date(2026, 11, 11, 12, 30)), lunchNow("12:00~13:00", new Date(2026, 11, 11, 13, 0)), lunchNow("12:00~13:00", new Date(2026, 11, 13, 12, 30))]`), [true, false, false]);
+  await js(`location.hash = "about"`); await sleep(100);
+  await click("#openSheet");
+  check("새 화면에서 조건창", await js(`document.getElementById("apply").textContent.includes("undefined")`), false);
+  await js(`document.getElementById("sheet").close()`);
+  check("만든이·개인정보", await js(`["두부", "개인정보 처리 안내", "OpenStreetMap"].every(w => document.getElementById("s-about").textContent.includes(w))`), true);
+  await type("q", "김"); await sleep(100);
+  check("안내 화면에서 검색하면 전체로", await js("location.hash"), "#all");
+  await type("q", ""); await sleep(100);
+  await click("#openMenu"); await click(".size button:nth-of-type(3)");
+  check("글자 크기", await js(`[document.querySelector("main").style.zoom, document.querySelector("nav").style.zoom, localStorage.getItem("size")]`), ["1.3", "1.15", "1.3"]);
+  await js(`localStorage.clear(); document.querySelector(".size button").click(); localStorage.clear(); document.getElementById("menu").close()`);
   check("JS 오류", errors, []);
 }
 

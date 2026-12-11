@@ -350,13 +350,20 @@ def live_data(issues, postmarks, check, today, failed=()):
 
 
 def render(data):
-    empty = {"recent": [], "marks": [], "check": [], "failed": [], "since": "", "built": "", "stamps": [], "planYears": [], "postmarks": [], "lists": []}
+    empty = {"recent": [], "marks": [], "check": [], "failed": [], "since": "", "built": "", "stamps": [], "planYears": [], "postmarks": [], "lists": [], "offices": {"geo": {}, "lunch": {}, "events": [], "grade": {}}}
     text = json.dumps(empty | data, ensure_ascii=False).replace("<", "\\u003c")  # 글 속 </script>가 끼어들지 못하게
     return (HERE / "template.html").read_text(encoding="utf-8").replace("__DATA__", text)
 
 
 def read_json(path, empty):
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else empty
+
+
+def keep_offices(new, html):
+    """서버에서 우체국 수집이 실패하거나 크게 비면 공개 중인 화면의 우체국 자료를 지킨다."""
+    found = re.search(r'<script type="application/json" id="data">(.*?)</script>', html, re.S)
+    old = json.loads(found[1]).get("offices", {}) if found else {}
+    return old if len(new["lunch"]) < len(old.get("lunch", {})) * 0.9 else new
 
 
 def write_page(strict=True):
@@ -385,11 +392,25 @@ def write_page(strict=True):
         if same(r) in known:
             r["명단"] = known[same(r)]
     data["lists"] = lists
+    found = read_json(server.HISTORY_PATH.with_name("offices.json"), {"lunch": {}, "events": []})  # 없어도 우표 화면은 만든다
+    spots = read_json(HERE / "offices_geo.json", {"곳": {}})
+    listed = read_json(HERE / "offices_list.json", {}).get("급", {})  # 공식 우체국 목록
+    grade = listed | spots.get("급", {})
+    for r in data["postmarks"]:  # 도장 공고의 '(취)', '(출)' 표시
+        for name, mark in re.findall(r"([가-힣0-9]{2,15})\s*\((취|출)\)", r["사용관서"] or ""):
+            grade[name] = "취급국" if mark == "취" else "출장소"
+    grade |= found.get("grades", {})
+    grade |= {k: v for k, v in listed.items() if v == "총괄국"}
+    data["offices"] = {"geo": spots["곳"], "events": found["events"], "grade": grade,
+                       "lunch": {k: [v["시간"], v["원문"].rsplit("/", 1)[-1][:-3], v.get("시범", False), v.get("청", ""),
+                  v.get("시행일", ""), v.get("이전"), v.get("예고", False)] for k, v in found["lunch"].items()}}
     for r in data.get("marks", []) + data["postmarks"]:
         r["지역"] = region(r["사용관서"], r["이름"])
+    upload = Path(os.environ.get("STAMP_SITE") or HERE.parent / "우표안내_배포")  # GitHub에 올리는 폴더(아이콘·설정 파일은 거기 있다)
+    if (upload / "index.html").is_file():
+        data["offices"] = keep_offices(data["offices"], (upload / "index.html").read_text(encoding="utf-8"))
     page = render(data)
     (HERE / "index.html").write_text(page, encoding="utf-8")
-    upload = Path(os.environ.get("STAMP_SITE") or HERE.parent / "우표안내_배포")  # GitHub에 올리는 폴더(아이콘·설정 파일은 거기 있다)
     if upload.is_dir():
         (upload / "index.html").write_text(page, encoding="utf-8")
     print("화면 ->", HERE / "index.html")
@@ -469,6 +490,8 @@ def test():
     assert got["since"] == "2026-11-01" and "공고 제2026-1호" in render(got) and "__DATA__" in render({"stamps": [{"이름": "__DATA__"}]})
     assert live_data([], [], [], date(2027, 1, 5))["since"] == "2026-12-01"
     assert tidy("신 재 용, 모지원") == "신재용, 모지원"
+    before = render({"offices": {"lunch": {"가": [1], "나": [2]}}})
+    assert keep_offices({"lunch": {}}, before)["lunch"] and keep_offices({"lunch": {"다": [3], "라": [4]}}, before)["lunch"].keys() == {"다", "라"}
     real = server.fetch, server.parse_notice
     server.fetch, server.parse_notice = lambda url: b"", lambda s: ("", [("a.pdf", "x")])
     try:
