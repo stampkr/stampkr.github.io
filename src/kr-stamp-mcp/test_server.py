@@ -136,6 +136,17 @@ def search_cases():
                 "events": [{"이름": "중계", "종류": "폐국", "날짜": "2026-10-06", "마지막영업일": "2026-10-02", "원문": "u"}]}, ensure_ascii=False), encoding="utf-8")
             assert "광화문 점심 휴무 12:00~13:00" in s.search_offices(name="광화문우체국") and "마지막 영업 2026-10-02" in s.search_offices()
             assert "점심 휴무 0곳" in s.search_offices()
+            s.HISTORY_PATH.with_name("offices.json").write_text(json.dumps({"events": [], "places": {"경기 파주시": ["금촌", "중앙"], "강원 강릉시": ["중앙"]},
+                "lunch": {"금촌": {"시간": "12:00~13:00", "원문": "u", "청": "경인청"}, "중앙": {"시간": "12:00~13:00", "원문": "u", "청": "강원청"}}}, ensure_ascii=False), encoding="utf-8")
+            assert "점심 휴무 1곳" in s.search_offices(name="파주시") and "금촌" in s.search_offices(name="파주시") and "점심 휴무 1곳" in s.search_offices(name="강원 강릉시")
+            s.HISTORY_PATH.with_name("offices.json").write_text(json.dumps({"events": [{"이름": "닫음", "종류": "폐국", "날짜": "2020-01-06", "마지막영업일": "2020-01-03", "원문": "u"}],
+                "lunch": {"닫음": {"시간": "12:00~13:00", "원문": "u"}}}, ensure_ascii=False), encoding="utf-8")
+            assert "닫음 폐국한 곳(2020-01-06)" in s.search_offices(name="닫음")
+            # 목록 기준일 전에 폐국했는데 목록에 있는 이름은 영업 중. '서구'에는 '강서구'가 섞이지 않는다
+            s.HISTORY_PATH.with_name("offices.json").write_text(json.dumps({"listed": "2026-08-31", "places": {"부산 서구": ["다시"], "부산 강서구": ["대저"]},
+                "events": [{"이름": "다시", "종류": "폐국", "날짜": "2020-01-06", "마지막영업일": "2020-01-03", "원문": "u"}],
+                "lunch": {"다시": {"시간": "12:00~13:00", "원문": "u", "청": "부산청"}, "대저": {"시간": "12:00~13:00", "원문": "u", "청": "부산청"}}}, ensure_ascii=False), encoding="utf-8")
+            assert "다시 점심 휴무 12:00~13:00" in s.search_offices(name="다시") and "점심 휴무 1곳" in s.search_offices(name="부산 서구")
             s.HISTORY_PATH.with_name("offices.json").write_text(json.dumps({"events": [], "lunch": {"시험": {"시간": "12:00~13:00", "원문": "u", "시행일": "2099-01-05", "이전": "11:30~12:30"}}}), encoding="utf-8")
             assert "점심 휴무 지금 11:30~12:30, 2099-01-05부터 12:00~13:00" in s.search_offices(name="시험")
     finally:

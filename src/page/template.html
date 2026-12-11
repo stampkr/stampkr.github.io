@@ -31,7 +31,11 @@ button { cursor: pointer; }
 header { position: sticky; top: 0; z-index: 5; background: var(--card); border-bottom: 1px solid var(--line); }
 header .wrap { display: flex; align-items: center; gap: 8px; padding-top: 8px; padding-bottom: 8px; }
 h1 { flex: none; margin: 0; font-size: 0; }
-h1 span { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; background: var(--deep); color: var(--on); font-size: 17px; font-weight: 900; }
+h1 a { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 10px; background: var(--deep); color: var(--on); font-size: 19px; font-weight: 900; text-decoration: none; }
+#s-office a.report { margin-right: 0; font-size: 13px; font-weight: 400; }
+#s-office .card a { margin-right: 14px; }
+#s-office ul { padding-left: 18px; }
+#eventKind { flex-wrap: wrap; margin-top: 8px; padding-bottom: 0; }
 form { flex: 1; min-width: 0; margin: 0; }
 #q { width: 100%; min-height: 44px; padding: 0 16px; font-size: 16px; border: 2px solid var(--green); border-radius: 22px; background: var(--card); }
 #openSheet { flex: none; min-width: 58px; min-height: 44px; border: 1px solid var(--line); border-radius: 22px; background: var(--card); font-size: 14px; font-weight: 800; }
@@ -143,7 +147,7 @@ html { scroll-padding: 64px 0 80px; }
 </head>
 <body>
 <header><div class="wrap">
-<h1><span aria-hidden="true">우</span>우표 안내</h1>
+<h1><a id="toHome" href="#all" aria-label="홈으로">우</a>우표 안내</h1>
 <form id="bar" role="search"><input id="q" type="search" enterkeyhint="search" aria-label="우표·발행계획·날짜도장 통합 검색" placeholder="우표·도장 검색" autocomplete="off"></form>
 <button type="button" id="openSheet">조건</button>
 <button type="button" id="openMenu" aria-label="더 보기 메뉴">⋯</button>
@@ -287,12 +291,13 @@ html { scroll-padding: 64px 0 80px; }
 <h2>우체국 소식</h2>
 <p class="hint">지방우정청 공고·훈령을 읽은 것이라 빠지거나 틀릴 수 있습니다. 멀리 가기 전에는 우체국에 확인하세요.</p>
 <div class="card"><h3>점심시간 휴무 찾기 <span id="lunchCount"></span></h3>
-<input id="lunchQ" type="search" aria-label="우체국 이름" placeholder="우체국 이름 (예: 광화문)">
+<input id="lunchQ" type="search" aria-label="우체국 이름 또는 지역" placeholder="이름 또는 시·군·구 (예: 파주시)">
 <ul id="lunchList"></ul></div>
 <div class="card"><h3>개국·폐국·이전 찾기</h3>
 <input id="eventQ" type="search" aria-label="개국·폐국·이전 검색" placeholder="이름·지역·종류 (예: 파주, 폐국)">
+<div class="chips" id="eventKind"></div>
 <p class="hint" id="eventCount" role="status"></p>
-<ul id="officeEvents"></ul></div>
+<div id="officeEvents"></div></div>
 </section>
 
 <section data-view="about" id="s-about" class="extra">
@@ -852,6 +857,8 @@ let current = view();
 history.scrollRestoration = "manual";
 addEventListener("scroll", () => { $("top").hidden = scrollY < 600; if (view() === current) scrolled[current] = scrollY; }, { passive: true });
 addEventListener("hashchange", () => { $("sheet").close(); current = view(); const at = scrolled[current] || 0; show(); scrollTo(0, at); });
+// 왼쪽 위 '우'는 홈 버튼: 검색어를 지우고 홈 맨 위로 간다
+$("toHome").addEventListener("click", e => { e.preventDefault(); for (const id of IDS) $(id).value = ""; scrolled.all = 0; location.hash = "all"; again(); scrollTo(0, 0); });
 // 이미 고른 탭을 다시 누르면 맨 위로
 for (const a of document.querySelectorAll("nav a")) a.addEventListener("click", () => { if (a.hash === "#" + view()) scrollTo(0, 0); });
 
@@ -1327,39 +1334,98 @@ $("pastName").addEventListener("input", findPast);
 $("pastDate").addEventListener("change", findPast);
 // ---- 우체국 소식
 // 이름은 '통일동산우체국'처럼 뒤에 우체국을 붙여 써도 찾는다
+const KINDS = [["", "전체"], ["폐국", "폐국"], ["개국", "개국"], ["이전", "이전"], ["기타", "그 밖"]];
+let eventKind = "";
+// 폐국은 마지막 영업일까지가 '다가오는' 소식이다
+const lastDay = e => e["종류"] === "폐국" && e["마지막영업일"] || e["날짜"];
+const gone = e => e["종류"] === "폐국" && (e["마지막영업일"] ? e["마지막영업일"] < todayIso : e["날짜"] <= todayIso);
+const NO_LUNCH = "점심시간 자료 없음 (점심에 닫을 수도 있음)";
+function eventRow(list, e) {
+  // 폐국은 소인을 받으러 갈 수 있는 마지막 영업일을 앞에 쓴다
+  const head = e["종류"] === "폐국" && e["마지막영업일"] ? `마지막 영업 ${day(e["마지막영업일"])} ${fullName(e)} · ${day(e["날짜"])} 폐국` : `${day(e["날짜"])} ${fullName(e)} ${kindText(e)}`;
+  const li = add(list, "li", `${head}${e["주소"] ? ` · ${e["주소"]}` : ""} `);
+  if (e["종류"] === "폐국" && !gone(e)) {
+    const left = Math.round((utc(lastDay(e)) - today) / DAY);
+    add(li, "span", !e["마지막영업일"] ? `폐국까지 ${left}일` : left ? `마지막 영업까지 ${left}일` : "오늘 마지막 영업", "tag warn");
+  }
+  const links = document.createElement("div");
+  link(links, e["원문"], "공고");
+  // 갈 수 있는 곳은 점심시간과 지도를 바로 보여준다
+  if (!gone(e) && !e["종류"].startsWith("업무중지")) {
+    const now = e["새이름"] ? { ...e, "이름": e["새이름"] } : e, lunch = OFFICES.lunch[now["이름"]], areas = officeAreas(e);
+    add(li, "p", lunch && (!lunch[3] || lunch[3] === e["청"]) ? lunchText(lunch) : NO_LUNCH, "hint");
+    maps(links, fullName(now), areas.length === 1 ? areas[0] : "", true);
+  }
+  outside(links, report("그 밖", `우체국 ${e["종류"]} · ${fullName(e)} · ${e["날짜"]}`), "틀림 신고", "report").setAttribute("aria-label", "틀린 정보 알리기");
+  li.append(links);
+}
 function showEvents() {
   const words = $("eventQ").value.split(/\s+/).filter(Boolean);
+  chips("eventKind", KINDS, eventKind, k => { eventKind = k; showEvents(); });
   const found = OFFICES.events.filter(e => {
+    if (eventKind && (eventKind === "기타" ? ["폐국", "개국", "이전"].includes(e["종류"]) : e["종류"] !== eventKind)) return false;
     const text = [fullName(e), kindText(e), e["주소"], e["청"], day(e["날짜"])].join(" ");
     return words.every(w => text.includes(w) || (officeKey(w) && e["이름"].includes(officeKey(w))));
   });
-  $("officeEvents").replaceChildren();
-  $("eventCount").textContent = words.length ? (found.length ? `${found.length}건` : "찾는 공고가 없습니다. 최근 400일 공고만 담습니다.") : `최근 공고 ${found.length}건`;
-  for (const e of found) {
-    const li = add($("officeEvents"), "li", `${day(e["날짜"])} ${fullName(e)} ${kindText(e)}${e["마지막영업일"] ? ` (마지막 영업 ${short(e["마지막영업일"])})` : ""}${e["주소"] ? ` · ${e["주소"]}` : ""} `);
-    link(li, e["원문"], "공고");
-    if (words.length && !(e["종류"] === "폐국" && e["날짜"] <= todayIso)) {
-      const now = e["새이름"] ? { ...e, "이름": e["새이름"] } : e, lunch = OFFICES.lunch[now["이름"]], areas = officeAreas(e);
-      if (lunch && (!lunch[3] || lunch[3] === e["청"])) add(li, "p", lunchText(lunch), "hint");
-      maps(li, fullName(now), areas.length === 1 ? areas[0] : "", true);
-    }
-    li.append(" ");
-    outside(li, report("그 밖", `우체국 ${e["종류"]} · ${fullName(e)} · ${e["날짜"]}`), "틀린 정보 알리기", "report");
+  const soon = found.filter(e => !gone(e) && lastDay(e) >= todayIso).sort((a, b) => lastDay(a).localeCompare(lastDay(b)));
+  const past = found.filter(e => !soon.includes(e));
+  const box = $("officeEvents");
+  box.replaceChildren();
+  $("eventCount").textContent = found.length ? `다가오는 소식 ${soon.length}건 · 지난 소식 ${past.length}건` : "찾는 공고가 없습니다. 최근 400일 공고만 담습니다.";
+  if (soon.length) { const list = add(box, "ul"); for (const e of soon) eventRow(list, e); }
+  if (past.length) {
+    const more = add(box, "details");
+    more.className = "history";
+    more.open = words.length > 0 || !soon.length;
+    add(more, "summary", `지난 소식 ${past.length}건 보기`);
+    const list = add(more, "ul");
+    for (const e of past) eventRow(list, e);
   }
 }
 $("eventQ").addEventListener("input", showEvents);
 showEvents();
+// 점심시간은 우체국 이름으로도, 시·도와 시·군·구로도 찾는다. 처음 가는 곳을 보려고 점심 공고가 없는 우체국도 함께 보여준다
+function lunchTable() {
+  const info = new Map(), rest = [];
+  for (const [name, lunch] of Object.entries(OFFICES.lunch)) {
+    const areas = AREAS[lunch[3]];
+    let at = (byName.get(name) || []).filter(p => !p.closed && within(p.sido, areas));
+    if (!at.length) {  // 목록의 이름이 조금 다른 곳은 후보가 하나일 때만 잇는다
+      const near = [...bySido.keys()].filter(sido => within(sido, areas)).map(sido => placeOf(sido, name)).filter(p => p && !p.closed);
+      if (near.length === 1) at = near;
+    }
+    if (at.length) { for (const p of at) info.set(p, lunch); continue; }
+    const shut = (byName.get(name) || []).find(p => p.closed && within(p.sido, areas));  // 점심 공고가 남아 있어도 문 닫은 곳
+    // 목록에 없는 이름은 폐국 공고(뒤에 다시 연 곳 제외)가 있으면 문 닫은 곳이다
+    const ended = OFFICES.events.some(e => e["이름"] === name && (!lunch[3] || e["청"] === lunch[3]) && e["종류"] === "폐국" && gone(e)
+      && !OFFICES.events.some(o => o["이름"] === name && o["종류"] === "개국" && o["날짜"] >= e["날짜"]));
+    rest.push(shut ? { name, sido: shut.sido, gu: shut.gu, closed: true } : { name, sido: "", gu: "", lunch, closed: ended });
+  }
+  return [...PLACES.filter(p => !p.closed).map(p => ({ name: p.name, sido: p.sido, gu: p.gu, lunch: info.get(p) })), ...rest];
+}
+// 지역은 앞 글자부터 맞춘다('서구'에 '강서구'가 섞이지 않게). 전남광주의 구는 광주, 시·군은 전남으로도 찾는다
+const regionOf = r => [r.sido, ...r.gu.split(" "), ...(r.sido === "전남광주" ? [r.gu.endsWith("구") ? "광주" : "전남"] : [])];
+let lunchRows, regionNames;
 $("lunchCount").textContent = `(${Object.keys(OFFICES.lunch).length}곳)`;
 $("lunchQ").addEventListener("input", () => {
-  const q = officeKey($("lunchQ").value);
-  const found = q ? Object.entries(OFFICES.lunch).filter(([k]) => k.includes(q)) : [];
-  $("lunchList").replaceChildren();
-  if (found.length > 30) add($("lunchList"), "li", `${found.length}곳 중 30곳만 보입니다. 우체국 이름을 더 적어 주세요.`);
-  for (const [name, info] of found.slice(0, 30)) {
-    const li = add($("lunchList"), "li", `${name}${gradeOf(name) ? ` (${gradeOf(name)})` : ""} · ${lunchText(info)} `);
-    if (info[1]) link(li, noticeUrl(info[1]), "공고");
+  const words = $("lunchQ").value.split(/\s+/).filter(w => officeKey(w)), q = officeKey($("lunchQ").value);
+  lunchRows ||= lunchTable();
+  regionNames ||= new Set(lunchRows.flatMap(regionOf));  // '서구'처럼 지역 이름 그대로면 우체국 이름에서는 찾지 않는다
+  const found = !words.length ? [] : lunchRows.filter(r => words.every(w => regionOf(r).some(t => t.startsWith(w)) || (!regionNames.has(w) && r.name.includes(officeKey(w)))))
+    .sort((a, b) => (b.name === q) - (a.name === q) || !!b.lunch - !!a.lunch);
+  const list = $("lunchList");
+  list.replaceChildren();
+  // 한 시·군은 모두 보여야 한다(가장 많은 창원시가 64곳)
+  if (found.length > 100) add(list, "li", `${found.length}곳 중 100곳만 보입니다. 시·군·구나 이름을 더 적어 주세요.`);
+  for (const r of found.slice(0, 100)) {
+    const li = add(list, "li", `${r.name}${gradeOf(r.name) ? ` (${gradeOf(r.name)})` : ""}${r.gu ? ` · ${r.sido} ${r.gu}` : ""}`);
+    add(li, "p", r.closed ? "폐국한 우체국입니다" : r.lunch ? lunchText(r.lunch) : NO_LUNCH, "hint");
+    if (r.closed) continue;
+    const links = add(li, "div");
+    if (r.lunch && r.lunch[1]) link(links, noticeUrl(r.lunch[1]), "공고");
+    maps(links, officeName(r.name), r.sido, true);
   }
-  if (q && !found.length) add($("lunchList"), "li", "점심 휴무 공고를 찾지 못했습니다. 휴무가 없다는 뜻은 아닙니다.");
+  if (words.length && !found.length) add(list, "li", "찾는 우체국이 없습니다. 시·군·구(예: 파주시)나 우체국 이름을 적어 주세요.");
 });
 // ---- 메뉴·글자 크기
 const SIZES = [["1", "보통"], ["1.15", "크게"], ["1.3", "아주 크게"]];

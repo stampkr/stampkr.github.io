@@ -422,12 +422,12 @@ async function run() {
     const rows = DATA.postmarks.filter(r => r["시작"] >= "2019" && r["지역"] === "전국" && /발행/.test(r["구분"]) && /전시|관광|축제/.test(r["이름"]));
     return [rows.length > 0, rows.every(r => kept.has(haveKey(r)))];
   })()`), [true, true]);
-  check("점심 검색이 30곳을 넘으면 알린다", await js(`(() => {
+  check("점심 검색이 100곳을 넘으면 알린다", await js(`(() => {
     const input = document.getElementById("lunchQ"); input.value = "대구"; input.dispatchEvent(new Event("input"));
     const first = document.querySelector("#lunchList li").textContent, n = document.querySelectorAll("#lunchList li").length;
     input.value = ""; input.dispatchEvent(new Event("input"));
-    return [first.includes("곳 중 30곳"), n];
-  })()`), [true, 31]);
+    return [first.includes("곳 중 100곳"), n];
+  })()`), [true, 101]);
   check("지도 목록에서 날짜 모름 체크·해제, 날짜 있는 기록은 남는다", await js(`(() => {
     localStorage.clear(); mapMode = "visit"; mapSido = "경기"; mapGu = "파주시"; collection();
     const button = i => document.querySelectorAll("#mapPick button")[i], sum = () => document.querySelector("#mySum").textContent;
@@ -474,8 +474,8 @@ async function run() {
     const e = OFFICES.events.find(x => x["종류"] !== "폐국"); q.value = e["이름"]; q.dispatchEvent(new Event("input"));
     const found = document.querySelectorAll("#officeEvents a.map").length > 0, box = add(document.body, "div");
     maps(box, "가나우편출장소", ""); const twice = box.textContent.includes("출장소우체국"); box.remove(); q.value = ""; q.dispatchEvent(new Event("input"));
-    return [before === all, after === all - 1, links === after * 2, gone, plain, found, twice];
-  })()`), [true, true, true, true, 0, true, false]);
+    return [before === all, after === all - 1, links === after * 2, gone, plain > 0, found, twice];
+  })()`), [true, true, true, true, true, true, false]);
   check("연하우표는 2019년부터 해마다 한 종, 청산리는 기념우표", await js(`(() => {
     const years = {}; for (const g of issueMarks) if (setOf(g[0]) === "연하") { const y = g[0]["시작"].slice(0, 4); years[y] = (years[y] || 0) + 1; }
     const odd = issueMarks.find(g => g[0]["이름"].includes("청산리"));
@@ -526,6 +526,41 @@ async function run() {
   const lunchName = Object.keys(D.offices.lunch)[0];
   await type("lunchQ", lunchName + "우체국");
   check("점심시간 찾기", await js(`document.querySelector("#lunchList li").textContent.includes(OFFICES.lunch[Object.keys(OFFICES.lunch)[0]][0])`), true);
+  // 지역 검색: 이름에 지역명이 없는 우체국도 나와야 한다
+  const paju = D.places["경기 파주시"];
+  await type("lunchQ", "파주시");
+  check("점심은 시·군·구로도 찾는다", await js(`(() => { const li = [...document.querySelectorAll("#lunchList li")].filter(x => !x.textContent.includes("폐국한 우체국"));
+    return [li.length, li.every(x => x.textContent.includes("경기 파주시")), li.every(x => x.querySelectorAll("a.map").length === 2)]; })()`), [Math.min(100, paju.length), true, true]);
+  const shutName = Object.values(D.closed || {}).flat().find(n => D.offices.lunch[n] && !Object.values(D.places).flat().includes(n));
+  if (shutName) {
+    await type("lunchQ", shutName);
+    check("폐국한 곳은 점심 대신 폐국 표시", await js(`(() => { const li = [...document.querySelectorAll("#lunchList li")].find(x => x.textContent.startsWith("${shutName}"));
+      return [li.textContent.includes("폐국한 우체국"), li.querySelectorAll("a").length]; })()`), [true, 0]);
+  }
+  await type("lunchQ", "부산 서구");
+  check("'서구'에 '강서구'가 섞이지 않는다", await js(`[...document.querySelectorAll("#lunchList li")].map(x => x.textContent.includes("부산 서구")).every(Boolean)`), true);
+  await type("lunchQ", "창원시");
+  check("한 시·군은 모두 보인다", await js(`document.querySelectorAll("#lunchList li a.map").length`), D.places["경남 창원시"].length * 2);
+  // 목록에서 빠졌고 폐국 공고가 지난 곳은 영업 중처럼 보이지 않는다
+  const listedNames = new Set(Object.values(D.places).flat());
+  const ended = D.offices.events.find(e => e["종류"] === "폐국" && (e["마지막영업일"] || e["날짜"]) < TODAY && D.offices.lunch[e["이름"]]?.[3] === e["청"] && !listedNames.has(e["이름"]));
+  if (ended) {
+    await type("lunchQ", ended["이름"]);
+    check("폐국 공고가 난 곳은 폐국 표시", await js(`(() => { const li = [...document.querySelectorAll("#lunchList li")].find(x => x.textContent.startsWith("${ended["이름"]}"));
+      return [li.textContent.includes("폐국한 우체국"), li.querySelectorAll("a").length]; })()`), [true, 0]);
+  }
+  const lastDay = e => e["종류"] === "폐국" && e["마지막영업일"] || e["날짜"];
+  const soon = D.offices.events.filter(e => lastDay(e) >= TODAY && !(e["종류"] === "폐국" && !e["마지막영업일"] && e["날짜"] <= TODAY)), old = D.offices.events.length - soon.length;
+  check("다가오는 소식이 위, 지난 소식은 접힘", await js(`[document.getElementById("eventCount").textContent, document.querySelectorAll("#officeEvents > ul > li").length,
+    document.querySelector("#officeEvents > details")?.open ?? null]`), [`다가오는 소식 ${soon.length}건 · 지난 소식 ${old}건`, soon.length, old ? !soon.length : null]);
+  check("다가오는 폐국은 남은 날을 보여준다", await js(`document.querySelectorAll("#officeEvents > ul .tag.warn").length`), soon.filter(e => e["종류"] === "폐국").length);
+  await click("#eventKind button:nth-child(2)");
+  check("폐국 버튼은 폐국만", await js(`[...document.querySelectorAll("#officeEvents li")].length`), D.offices.events.filter(e => e["종류"] === "폐국").length);
+  await click("#eventKind button:nth-child(1)");
+  await type("q", "한글"); await js(`location.hash = "office"`); await sleep(100);
+  await click("#toHome"); await sleep(150);
+  check("왼쪽 위 '우'는 홈 버튼", [await visible(), await js(`[document.getElementById("q").value, scrollY]`)], [["s-home"], ["", 0]]);
+  await js(`location.hash = "office"`); await sleep(100);
   await type("lunchQ", "전북도청");
   check("법제처 훈령 점심은 원문 링크가 걸린다", await js(`(document.querySelector("#lunchList li a") || {}).href.startsWith("https://www.law.go.kr/")`), true);
   check("점심 시행일·예고", await js(`[

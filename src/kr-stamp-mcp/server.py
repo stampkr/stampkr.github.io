@@ -432,15 +432,42 @@ def search_postmarks(
 
 @mcp.tool(annotations=ToolAnnotations(read_only_hint=True, destructive_hint=False, open_world_hint=False))
 def search_offices(name: Query = "", limit: Annotated[int, Field(ge=1, le=200)] = 30) -> str:
-    """우체국의 점심시간 휴무와 개국·폐국·이전 공고를 찾는다. name=우체국 이름(비우면 최근 개국·폐국만).
+    """우체국의 점심시간 휴무와 개국·폐국·이전 공고를 찾는다. name=우체국 이름 또는 시·도, 시·군·구(예: 파주시, 서울 중구). 비우면 최근 개국·폐국만.
     지방우정청 공고를 자동으로 읽은 것이라 빠지거나 틀릴 수 있다. 목록에 없다고 점심에 문을 연다는 뜻은 아니다."""
     data = load_collected("offices.json")
     key = re.sub(r"(우편취급국|우체국|취급국|출장소)$", "", "".join(name.split()))
+    words = name.split()
+    # 지방우정청이 맡는 시·도. 이름이 같은 다른 지역 우체국의 점심시간과 섞이지 않게 한다
+    areas = {"서울청": "서울", "경인청": "경기 인천", "부산청": "부산 울산 경남", "충청청": "대전 세종 충남 충북", "전남청": "광주 전남",
+             "경북청": "대구 경북", "전북청": "전북", "강원청": "강원", "제주청": "제주"}
+    where = {}
+    for gu, names in data.get("places", {}).items():
+        for n in names:
+            where.setdefault(n, []).append(gu)
+
+    def parts(gu):  # 전남광주의 구는 광주, 시·군은 전남으로도 찾는다
+        return gu.split() + (["광주" if gu.endswith("구") else "전남"] if gu.startswith("전남광주 ") else [])
+
+    def begins(tokens):  # 앞 글자부터 맞춘다('서구'에 '강서구'가 섞이지 않게)
+        return bool(words) and all(any(t.startswith(w) for t in tokens) for w in words)
+
+    regions = {t for gu in data.get("places", {}) for t in parts(gu)}
+    by_name = not (words and all(w in regions for w in words))  # 지역 이름 그대로면 우체국 이름에서는 찾지 않는다
+
+    def inside(office, v):  # 시·도, 시·군·구로 적은 검색
+        mine = areas.get(v.get("청", ""), "").split()
+        return any(begins(parts(gu)) for gu in where.get(office, []) if not mine or any(a in gu.split()[0] for a in mine))
     events = [f"- {e['날짜']} {e['이름']} {e['종류']}" + ("(새 자리 업무 시작)" if e["종류"] == "이전" else f"(새 이름 {e['새이름']})" if e.get("새이름") else "") + "".join(f" | {e[k]}" for k in ("급", "주소") if e.get(k))
               + (f" (마지막 영업 {e['마지막영업일']})" if e["마지막영업일"] else "") + f" | 원문 {e['원문']}"
-              for e in data["events"] if key in e["이름"]]
+              for e in data["events"] if (by_name and key in e["이름"]) or begins(e.get("주소", "").split())]
     grades = data.get("grades", {})
     today = time.strftime("%Y-%m-%d")
+
+    # 문 닫은 곳은 점심 공고가 남아 있어도 시간을 쓰지 않는다(같은 이름으로 다시 연 곳은 제외)
+    # 우체국 목록 기준일 전에 폐국했는데 목록에 있는 이름은 다시 연 곳이다
+    shut = {e["이름"]: e["날짜"] for e in data["events"] if e["종류"] == "폐국" and (e.get("마지막영업일") or e["날짜"]) < today
+            and (e["날짜"] > data.get("listed", "") or e["이름"] not in where)}
+    shut = {n: d for n, d in shut.items() if not any(e["이름"] == n and e["종류"] == "개국" and e["날짜"] >= d for e in data["events"])}
 
     def hours(v):  # 시행일 전에는 이전 시간이 지금 시간. 이전 시간을 모르면 예정만 쓴다
         if v.get("시행일", "") <= today:
@@ -451,8 +478,8 @@ def search_offices(name: Query = "", limit: Annotated[int, Field(ge=1, le=200)] 
             text = f"{now}{v['시행일']}부터 {v['시간'] or '휴무 없음'}"
         return text + (" (시범)" if v.get("시범") else "") + (" (아직 확정 아님)" if v.get("예고") else "")
 
-    lunch = [f"- {k}" + (f"({grades[k]})" if k in grades else "") + f" 점심 휴무 {hours(v)} | 원문 {v['원문']}"
-             for k, v in data["lunch"].items() if key and key in k]
+    lunch = [f"- {k}" + (f"({grades[k]})" if k in grades else "") + (f" 폐국한 곳({shut[k]})" if k in shut else f" 점심 휴무 {hours(v)}") + f" | 원문 {v['원문']}"
+             for k, v in data["lunch"].items() if key and ((by_name and key in k) or inside(k, v))]
     lines = (lunch + events)[:limit]
     count = f"점심 휴무 {len(lunch)}곳, 개국·폐국 등 {len(events)}건" + (f" 중 {limit}줄 표시" if len(lunch + events) > limit else "")
     return "\n".join([NOTICE_WARNING, *map(safe, lines or ["일치하는 우체국 공고 없음"]), NOTICE_END, f"({count})"])

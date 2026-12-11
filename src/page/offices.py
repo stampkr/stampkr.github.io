@@ -497,6 +497,9 @@ def add_rule(lunch, rule):
 
 def fixed(lunch, events, fixes):
     """손으로 고친 내용(offices_fix.json)을 덮어쓴다."""
+    for old, new in fixes.get("별칭", {}).items():  # 점심 공고의 이름이 공식 목록과 다른 곳
+        if old in lunch and new not in lunch:
+            lunch[new] = lunch.pop(old)
     for name, time in fixes.get("점심", {}).items():
         if isinstance(time, dict):  # 공고 정보까지 통째로 바꿀 때(시범·예고 표시를 남기지 않는다)
             lunch[name] = time
@@ -513,7 +516,7 @@ def fixed(lunch, events, fixes):
                 events.remove(e)
             else:
                 e.update(f.get("고침", {}))
-    return ({k: v for k, v in lunch.items() if v["시간"] or v.get("이전")}, sorted(events, key=lambda e: e["날짜"], reverse=True))
+    return ({k: v for k, v in sorted(lunch.items()) if v["시간"] or v.get("이전")}, sorted(events, key=lambda e: e["날짜"], reverse=True))
 
 
 def doubtful(events):
@@ -655,6 +658,7 @@ def test():
     got = fixed({"가": {"시간": "12:00~13:00"}}, [dict(a), dict(b)], {"점심": {"가": ""}, "소식": [{"이름": "통일동산", "종류": "폐국", "삭제": True},
                 {"이름": "파주통일동산", "종류": "개국", "고침": {"주소": "새 주소"}}]})
     assert got[0] == {} and [(e["이름"], e["주소"]) for e in got[1]] == [("파주통일동산", "새 주소")]
+    assert fixed({"전북대": {"시간": "1"}}, [], {"별칭": {"전북대": "전북대학교"}})[0] == {"전북대학교": {"시간": "1"}}
     rows = [["총괄국", "대상국", "관서급", "폐국일"], ["파주", "통일동산\n우체국", "6급", "x"]]
     assert ranks(rows) == {"통일동산": "6급", "파주": "총괄국"} and merge({"파주": "총괄국"}, {"파주": "6급", "가": "별정국"}) == {"파주": "총괄국", "가": "별정국"}
     assert ranks([["총괄국", "취급국명", "휴무시간"], ["서대문", "경찰청", "12:00~13:00"]]) == {"경찰청": "취급국", "서대문": "총괄국"}
@@ -759,7 +763,8 @@ def main():
             sys.exit("우체국 자료가 크게 줄었습니다. 기존 파일은 그대로 둡니다.")
     elif not lunch:
         sys.exit("점심시간 자료를 하나도 읽지 못했습니다.")
-    target.write_text(json.dumps({"lunch": lunch, "events": events, "grades": dict(sorted(grades.items()))}, ensure_ascii=False, indent=1), encoding="utf-8")
+    official = build.read_json(build.HERE / "offices_list.json", {})  # 조회 도구의 시·군·구 검색과 폐국 판정용
+    target.write_text(json.dumps({"lunch": lunch, "events": events, "grades": dict(sorted(grades.items())), "places": official.get("곳", {}), "listed": official.get("기준일", "")}, ensure_ascii=False, indent=1), encoding="utf-8")
     (collect.DATA / "offices_check.txt").write_text("\n".join(check) + "\n", encoding="utf-8")
     print(f"점심시간 {len(lunch)}곳, 개국·폐국 등 {len(events)}건, 읽기 실패 {failed}건, 확인할 것 {len(check)}건(offices_check.txt)")
 
