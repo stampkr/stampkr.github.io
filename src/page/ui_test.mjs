@@ -377,6 +377,64 @@ async function run() {
     const total = cells.reduce((n, c) => n + Number(c[1] ?? c[0]), 0), got = document.querySelector("#mapSum").textContent.startsWith("전국 1/" + tourItems().length + "종");
     mapMode = "visit"; localStorage.clear(); return [total === tourItems().length, got, tourItems().filter(x => x.sido === "기타").length < always.length / 10];
   })()`), [true, true, true]);
+  check("정복 지도: 일반 일부인 탭은 방문 기록의 '일반 일부인'만 칠한다", await js(`(() => {
+
+    localStorage.clear();
+
+    const p = PLACES.find(x => x.sido === "경기" && x.gu === "파주시"), q = PLACES.find(x => x.sido === "경기" && x.gu !== "파주시" && !x.closed);
+
+    store.set("visit|" + p.sido + "|" + p.name, new Set(["2026-01-05|도장|일반 일부인"]));
+
+    store.set("visit|" + q.sido + "|" + q.name, new Set(["2026-01-06|도장|다른 도장"]));
+
+    mapMode = "mark"; mapSido = mapGu = ""; collection();
+
+    const chip = [...document.querySelectorAll("#mapMode button")].some(b => b.textContent === "일반 일부인" && b.getAttribute("aria-pressed") === "true");
+
+    const sum = document.querySelector("#mapSum").textContent.startsWith("전국 1/");
+
+    mapMode = "visit"; localStorage.clear(); mapSido = mapGu = ""; collection(); return [chip, sum];
+
+  })()`), [true, true]);
+
+  check("내 기록 지우기: 두 번 눌러야 지워지고 글자 크기는 남는다", await js(`(() => {
+    localStorage.clear(); localStorage.setItem("size", "1.3");
+    store.set("visit|경기|파주우체국", new Set(["2026-01-05"]));
+    collection(); const btn = document.getElementById("wipe");
+    btn.click(); const armed = btn.textContent.includes("한 번 더") && savedKeys("visit|").length === 1;
+    show(); const reset = btn.textContent === "모두 지우기"; btn.click();  // 화면을 다시 그리면 확인이 처음으로 돌아간다
+    const fast = btn.disabled; btn.click(); const kept = savedKeys("visit|").length === 1;  // 더블탭으로는 지워지지 않는다
+    btn.disabled = false; btn.click(); const gone = savedKeys("visit|").length === 0 && localStorage.getItem("size") === "1.3";
+    const again = document.getElementById("wipe").disabled && document.getElementById("wipeNote").textContent.includes("지웠습니다");
+    localStorage.clear(); return [armed, reset, fast, kept, gone, again];
+  })()`), [true, true, true, true, true, true]);
+  check("도장 완집 기념: 우표명 뒤 괄호 설명을 뺀다", await js(`(() => {
+
+    pickedSet = "기념"; pickedYear = ""; showYear();
+
+    const texts = [...document.querySelectorAll("#yearList button")].map(b => b.textContent);
+
+    return [texts.length > 0, texts.filter(x => /[(（]/.test(x)).length < texts.length / 10];
+
+  })()`), [true, true]);
+
+  check("발행계획: 발행 표시가 있는데 우표를 못 찾으면 그렇게 알린다", await js(`(() => {
+    const info = planInfo(planYears[0], { "내역": "목록에 없는 시험용 우표", "표시": ["10.31. 발행"], "날짜": "", "월": "", "종수": "", "비고": "" });
+    const none = planInfo(planYears[0], { "내역": "목록에 없는 시험용 우표", "표시": [], "날짜": "", "월": "", "종수": "", "비고": "" });
+    return [info.textContent.includes("발행된 우표인데"), none.textContent.includes("아직 발행공고가 없습니다")];
+  })()`), [true, true]);
+  check("발행계획: 우표명을 누르면 정보가 열린다", await js(`(() => {
+
+    const btn = document.querySelector("#s-plan .plan ol li button.itemname"); if (!btn) return [false];
+
+    const box = btn.parentElement.querySelector(".info"), shut = box.hidden;
+
+    btn.click(); const open = !box.hidden && box.textContent.length > 10 && btn.getAttribute("aria-expanded") === "true";
+
+    btn.click(); return [shut, open, box.hidden];
+
+  })()`), [true, true, true]);
+
   check("연도별 완집: 누르면 표시, 우체국 기록은 지우지 않는다", await js(`(() => {
     localStorage.clear(); pickedYear = "2025"; collection();
     const rows = () => [...document.querySelectorAll("#yearList button")], n = rows().length;
@@ -569,7 +627,7 @@ async function run() {
   await type("lunchQ", "문산");
   check("아래 점심 칸을 고치면 위 칸도 같다", await js(`document.getElementById("q").value`), "문산");
   await js(`location.hash = "all"`); await sleep(100);
-  check("점심 검색어는 우표 검색에 남지 않는다", await js(`[document.getElementById("q").value, document.getElementById("q").placeholder]`), ["", "우표·도장 검색"]);
+  check("점심 검색어는 우표 검색에 남지 않는다", await js(`[document.getElementById("q").value, document.getElementById("q").placeholder]`), ["", "우표·도장·우체국 검색"]);
   await js(`location.hash = "office"`); await sleep(100);
   // 맨 첫 화면 위 검색칸에서도 우체국을 찾는다
   await js(`location.hash = "all"`); await sleep(100);

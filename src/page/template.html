@@ -41,6 +41,15 @@ h1 a { display: inline-grid; place-items: center; width: 44px; height: 44px; bor
 .clear { position: absolute; top: 50%; right: 0; width: 40px; height: 40px; margin-top: -20px; padding: 0; border: 0; background: radial-gradient(circle, var(--line) 0 11px, transparent 12px); color: var(--sub); font-size: 13px; line-height: 1; }
 .clearable > input:placeholder-shown + .clear { display: none; }
 .clearable > input::-webkit-search-cancel-button { -webkit-appearance: none; display: none; }
+.itemname { padding: 10px 0; border: 0; background: none; font: inherit; font-weight: 800; text-align: left; color: var(--ink); text-decoration: underline dotted; text-underline-offset: 4px; }
+.itemname::after { content: " ›"; color: var(--sub); }
+.itemname[aria-expanded="true"]::after { content: " ⌄"; }
+.plan .info { margin: 6px 0 4px; padding: 8px 12px; background: var(--bg); border-radius: 10px; }
+.plan .info a { margin-right: 14px; color: var(--deep); font-weight: 700; }
+.plan .info h4 { margin: 0 0 4px; font-size: 14px; }
+.btn.danger { color: var(--red); border-color: var(--red); }
+#wipeBox { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--line); }
+#wipeBox > summary { min-height: 44px; display: flex; align-items: center; color: var(--sub); font-weight: 800; cursor: pointer; }
 #officeHits > div { padding: 10px 14px; } #officeHits p { margin: 2px 0 4px; } #officeHits a { display: inline-block; min-height: 44px; margin-right: 14px; padding: 11px 0; color: var(--deep); font-weight: 800; }
 form { flex: 1; min-width: 0; margin: 0; }
 #q { width: 100%; min-height: 44px; padding: 0 36px 0 16px; font-size: 16px; border: 2px solid var(--green); border-radius: 22px; background: var(--card); }
@@ -146,7 +155,7 @@ label { display: block; color: var(--sub); font-size: 13px; }
 :focus-visible { outline: 3px solid var(--deep); outline-offset: 2px; }
 .row > summary:focus-visible { outline-offset: -3px; }
 html { scroll-padding: 64px 0 80px; }
-#q::placeholder { color: var(--sub); }
+#q::placeholder { color: var(--sub); font-size: 14px; letter-spacing: -.02em; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 [hidden] { display: none !important; }
 </style>
@@ -154,7 +163,7 @@ html { scroll-padding: 64px 0 80px; }
 <body>
 <header><div class="wrap">
 <h1><a id="toHome" href="#all" aria-label="홈으로">우</a>우표 안내</h1>
-<form id="bar" role="search"><input id="q" type="search" enterkeyhint="search" aria-label="우표·발행계획·날짜도장 통합 검색" placeholder="우표·도장 검색" autocomplete="off"></form>
+<form id="bar" role="search"><input id="q" type="search" enterkeyhint="search" aria-label="우표·발행계획·날짜도장·우체국 통합 검색" placeholder="우표·도장·우체국 검색" autocomplete="off"></form>
 <button type="button" id="openSheet">조건</button>
 <button type="button" id="openMenu" aria-label="더 보기 메뉴">⋯</button>
 </div></header>
@@ -278,6 +287,10 @@ html { scroll-padding: 64px 0 80px; }
 <textarea id="backupText" rows="4" aria-label="백업 글" placeholder="불러올 때는 백업 글을 여기에 붙여 넣으세요"></textarea>
 <button type="button" class="btn" id="restore">붙여 넣은 글 불러오기</button>
 <p class="hint" id="backupNote" role="status"></p>
+<details id="wipeBox"><summary>내 기록 모두 지우기</summary>
+<p class="hint" id="wipeHint"></p>
+<button type="button" class="btn danger" id="wipe">모두 지우기</button>
+<p class="hint" id="wipeNote" role="status"></p></details>
 </div>
 <h2 id="myListTitle" hidden>가진 도장</h2>
 <div class="list" id="myList"></div>
@@ -315,7 +328,7 @@ html { scroll-padding: 64px 0 80px; }
 <section data-view="about" id="s-about" class="extra">
 <h2>이용 안내</h2>
 <div class="card">
-<p><strong>만든이: 우사사 '두부'</strong> (네이버 카페 '우표를 사랑하는 사람들' 회원의 개인 작업)</p>
+<p><strong>만든이: 두부</strong> (네이버카페 '우표를 사랑하는 사람들' 개인 회원)</p>
 <h3>이용 안내</h3>
 <ul><li>우정사업본부·우체국과 무관한 비공식 무료 화면입니다.</li><li>공개 공고를 자동으로 정리해 틀리거나 빠질 수 있습니다. 공고 원문과 우체국 안내가 우선합니다.</li><li>방문·거래 전에 꼭 확인하세요. 이 화면만 믿고 생긴 손해는 책임지기 어렵습니다.</li><li>예고 없이 바뀌거나 중단될 수 있습니다.</li></ul>
 <h3>개인정보 처리 안내</h3>
@@ -602,6 +615,26 @@ function markCard(r) {
   officeList(body, r);
   return box;
 }
+// 발행계획 항목의 정보: 이미 발행공고가 난 우표는 그 공고 내용, 아니면 계획 내용
+const planName = s => s.replace(/[\s*]|\([^()]*\)/g, "");
+function planInfo(plan, i) {
+  const box = document.createElement("div"), key = planName(i["내역"]);
+  box.className = "info";
+  box.hidden = true;
+  const issued = DATA.stamps.filter(s => (s["발행일"] || "").startsWith(plan["연도"]) && [planName(s["이름"]), key].every(n => n.length > 2 || n === key) && (planName(s["이름"]) === key || (key.length > 2 && (planName(s["이름"]).includes(key) || key.includes(planName(s["이름"]))))));
+  for (const r of issued) {
+    add(box, "h4", `${clean(r["이름"])} · 발행공고 있음`);
+    table(box, [["발행일", day(r["발행일"])], ...["종수", "액면", "발행량", "디자인", "디자이너", "원화작가", "우표번호", "공고번호"].map(k => [k, k === "액면" ? won(r[k]) : r[k]])], r["원문"],
+      ["우표 (발행계획)", `${clean(r["이름"])} · ${r["발행일"]}`]);
+  }
+  if (!issued.length) {
+    const last = [...plan["이력"]].sort((a, b) => b["공고일"].localeCompare(a["공고일"]))[0];
+    add(box, "p", i["표시"].some(m => m.endsWith("발행")) ? "발행된 우표인데 우표 목록에서 같은 이름을 찾지 못했습니다. 날짜도장·과거 우표 검색에서 찾아 보세요." : "아직 발행공고가 없습니다. 발행공고가 나면 우표 정보가 이 자리에 나옵니다.", "hint");
+    table(box, [["발행 시기", i["날짜"] ? day(i["날짜"]) : i["월"] ? i["월"] + "월" : "미정"], ["종수", i["종수"]], ["비고", i["비고"]], ["계획 구분", plan["상태"] === "확정" ? "확정 계획" : "확정 전 계획"], ["계획 최종 반영", plan["최종반영"]]], last && last["원문"],
+      ["발행계획", `${plan["연도"]}년 ${i["내역"]}`]);
+  }
+  return box;
+}
 function planCard([plan, items]) {
   const box = document.createElement("div");
   box.className = "plan";
@@ -618,13 +651,18 @@ function planCard([plan, items]) {
       add(box, "h3", month ? month + "월" : sure ? "날짜 미정" : "발행 대상");
       list = add(box, "ol");
     }
-    const li = add(list, "li", i["내역"]);
+    const li = add(list, "li"), info = planInfo(plan, i);
+    const name = add(li, "button", i["내역"], "itemname");
+    name.type = "button";
+    name.setAttribute("aria-expanded", "false");
+    name.addEventListener("click", () => { info.hidden = !info.hidden; name.setAttribute("aria-expanded", String(!info.hidden)); });
     const tags = [...i["표시"]];
     const issued = tags.some(t => t.endsWith("발행"));
     if (sure && i["날짜"]) tags.unshift(utc(i["날짜"]) > today ? "예정" : "발행일 지남");
     else if (sure && !issued && (plan["연도"] < thisYear || (plan["연도"] === thisYear && i["월"] && i["월"] <= now.getMonth()))) tags.unshift("예정 시기 지남");
     for (const tag of tags) add(li, "span", tag, "tag " + (tag.endsWith("지남") || tag.endsWith("발행") ? "plain" : tag === "일정 변경" ? "warn" : ""));
     add(li, "small", [i["발행일"], i["종수"] && i["종수"].replace(/^(\d+)$/, "$1종"), i["비고"]].filter(v => v && v !== "-").join(" · "));
+    li.append(info);
   }
   const history = add(box, "details", "", "history");
   add(history, "summary", `공고 이력 ${plan["이력"].length}건`);
@@ -764,9 +802,10 @@ function home() {
   add(say, "small", "로그인 없이 ›");
 }
 function show() {
+  wipeReady();  // 화면을 옮기면 지우기 확인을 처음으로
   const v = view(), filtering = IDS.some(id => $(id).value.trim()), brief = v === "all" && !filtering;
-  $("q").placeholder = v === "office" ? "우체국 점심시간" : "우표·도장 검색";
-  $("q").setAttribute("aria-label", v === "office" ? "우체국 이름이나 지역으로 점심시간 찾기" : "우표·발행계획·날짜도장 통합 검색");
+  $("q").placeholder = v === "office" ? "우체국 점심시간" : "우표·도장·우체국 검색";
+  $("q").setAttribute("aria-label", v === "office" ? "우체국 이름이나 지역으로 점심시간 찾기" : "우표·발행계획·날짜도장·우체국 통합 검색");
   const inArea = r => !area || (r["지역"] ? r["지역"].split(", ").includes(area) || (r["지역"] === "전국" && !["해외", "미확인"].includes(area)) : area === "미확인");
   const inYear = r => !markYear || yearOf(r["시작"] || r["공고일"]) === markYear;
   const own = v === "marks";  // 지역·연도 선택은 날짜도장 탭에만 건다(갈 날은 지역만)
@@ -961,6 +1000,7 @@ function collection() {
   $("myListTitle").hidden = !$("myList").childElementCount;
   showMap();
   showYear();
+  wipeReady();
 }
 // ---- 정복 지도: 다녀온 우체국·모은 관광도장을 전국 → 시·도 → 시·군·구로 본다
 const TILES = ["인천", "서울", "경기", "강원", "충남", "세종", "충북", "경북", "전북", "대전", "대구", "울산", "전남광주", "경남", "부산", "", "제주"];
@@ -1009,6 +1049,11 @@ function visitItems() {
   for (const k of visitKeys()) for (const d of store.get(k)) if (isDate(d) && d > (last.get(placeOfKey(k)) || "")) last.set(placeOfKey(k), d);
   return PLACES.filter(p => !p.closed || been.has(p)).map(p => ({ sido: p.sido, gu: p.gu, label: p.name + (p.closed ? " (폐국)" : ""), done: been.has(p), place: p, date: last.get(p) }));
 }
+// 일반 일부인: 방문 기록에서 받은 도장으로 '일반 일부인'을 고른 우체국
+function generalItems() {
+  const got = new Set(received().filter(x => x[3] === "일반 일부인").map(x => placeOf(x[1], x[2])).filter(Boolean));
+  return PLACES.filter(p => !p.closed || got.has(p)).map(p => ({ sido: p.sido, gu: p.gu, label: p.name + (p.closed ? " (폐국)" : ""), done: got.has(p) }));
+}
 function tourItems() {
   return always.filter(r => /관광/.test(r["구분"])).map(r => {
     const office = named(r["사용관서"])[0] || r["사용관서"] || "", area = /^[가-힣]{2,4}$/.test(r["지역"]) && !["전국", "해외", "미확인"].includes(r["지역"]) ? r["지역"] : "";
@@ -1019,8 +1064,8 @@ function tourItems() {
 let mapMode = "visit", mapSido = "", mapGu = "";
 const doneOf = items => items.filter(x => x.done).length;
 function showMap() {
-  chips("mapMode", [["visit", "다녀온 우체국"], ["tour", "관광도장"]], mapMode, m => { mapMode = m; mapSido = mapGu = ""; showMap(); });
-  const all = mapMode === "tour" ? tourItems() : visitItems();
+  chips("mapMode", [["visit", "다녀온 우체국"], ["mark", "일반 일부인"], ["tour", "관광도장"]], mapMode, m => { mapMode = m; mapSido = mapGu = ""; showMap(); });
+  const all = mapMode === "tour" ? tourItems() : mapMode === "mark" ? generalItems() : visitItems();
   const here = all.filter(x => (!mapSido || x.sido === mapSido) && (!mapGu || x.gu === mapGu));
   const go = (sido, gu) => { mapSido = sido; mapGu = gu; showMap(); };
   $("mapPath").replaceChildren();
@@ -1056,7 +1101,7 @@ function showMap() {
   $("mapPick").replaceChildren();
   if (mapGu) here.forEach((x, i) => {
     const text = (x.done ? "✓ " : "") + x.label + (x.date ? ` ${x.date.slice(2, 4)}.${short(x.date)}` : "");
-    if (mapMode === "tour") { add($("mapList"), "li", text); return; }
+    if (mapMode !== "visit") { add($("mapList"), "li", text); return; }
     const b = add($("mapPick"), "button", text);
     b.type = "button";
     b.setAttribute("aria-pressed", x.done);
@@ -1073,6 +1118,7 @@ function showMap() {
   const outside_ = mapMode === "visit" ? visited().filter(p => !p).length : 0;
   const lost = mapMode === "tour" && mapSido ? all.filter(x => x.sido === mapSido && x.gu === "기타").length : 0;
   $("mapNote").textContent = (mapMode === "tour" ? "지금 상시 사용 중인 관광도장 기준입니다. 날짜도장 카드의 '찍는 곳'이나 방문 기록에서 도장을 고르면 칠해집니다."
+    : mapMode === "mark" ? "방문 기록에서 받은 도장으로 '일반 일부인'을 고른 우체국을 칠합니다. '지금 여기'나 '지난 방문 추가'에서 남깁니다."
     : "'지금 여기'나 '지난 방문 추가'에 남긴 방문을 칠합니다. 2026.8.31. 우체국 목록에 그 뒤 폐국·개국을 반영했습니다.") + (outside_ ? ` 목록과 맞추지 못한 방문 ${outside_}곳은 빠졌습니다.` : "")
     + (lost ? ` 시·군·구를 모르는 ${lost}종은 '기타'에 있어 '완성' 표시가 실제와 다를 수 있습니다.` : "");
 }
@@ -1142,7 +1188,8 @@ function showYear() {
   $("yearList").replaceChildren(...rows.map((group, i) => {
     const b = document.createElement("button"), r = group[0], on = owned(group);
     b.type = "button";
-    b.textContent = `${on ? "✓ " : ""}${short(r["시작"])} ${clean(r["이름"])}` + (r["시작"] > todayIso ? " (예정)" : "");
+    const name = pickedSet === "기념" ? clean(r["이름"]).replace(/\s*[(（].*[)）]\s*$/, "").replace(/\*$/, "") || clean(r["이름"]) : clean(r["이름"]);  // 기념우표는 괄호 속 설명을 뺀다
+    b.textContent = `${on ? "✓ " : ""}${short(r["시작"])} ${name}` + (r["시작"] > todayIso ? " (예정)" : "");
     b.setAttribute("aria-pressed", on);
     b.addEventListener("click", () => {
       if (group.some(x => placed(store.get(haveKey(x))).length)) { $("yearSum").textContent = "우체국을 고른 기록이 있어 여기서는 지우지 않습니다. 아래 도장 카드의 '찍는 곳'에서 바꾸세요."; return; }
@@ -1161,6 +1208,30 @@ $("yearCopy").addEventListener("click", () => {
   const show_ = () => { $("yearText").hidden = false; $("yearText").value = text; $("yearText").select(); };
   navigator.clipboard ? navigator.clipboard.writeText(text).then(() => { $("yearSum").textContent = `빠진 ${missing.length}종 글을 복사했습니다.`; }, show_) : show_();
 });
+// 내 기록(보유 체크·방문 기록) 지우기. 두 번 눌러야 지워지고, 글자 크기는 그대로 둔다
+let wipeArmed = false;
+let wipeTimer = 0;
+function wipeReady() {
+  wipeArmed = false; clearTimeout(wipeTimer);
+  $("wipeNote").textContent = "";
+  $("wipe").textContent = "모두 지우기";
+  const have = haveKeys().length, visit = savedKeys("visit|").length;
+  $("wipe").disabled = !have && !visit;
+  $("wipeHint").textContent = have || visit ? `도장 ${have}종, 방문 ${visit}곳의 기록이 이 기기에서 지워지고 되돌릴 수 없습니다. 먼저 위에서 백업 글을 만들어 두세요.` : "지울 기록이 없습니다.";
+}
+$("wipe").addEventListener("click", () => {
+  if (!wipeArmed) {
+    // 더블탭으로 바로 지워지지 않게 1.5초 뒤에 다시 누를 수 있다
+    wipeArmed = true; $("wipe").textContent = "정말 지웁니다. 한 번 더 누르세요"; $("wipe").disabled = true;
+    $("wipeNote").textContent = "지우려면 버튼을 한 번 더 누르세요.";
+    wipeTimer = setTimeout(() => { $("wipe").disabled = false; }, 1500);
+    return;
+  }
+  try { for (const k of [...haveKeys(), ...savedKeys("visit|")]) localStorage.removeItem(k); } catch { $("wipeNote").textContent = "이 브라우저는 저장을 막고 있어 지우지 못했습니다."; return; }
+  collection(); show(); wipeReady();
+  $("wipeNote").textContent = "내 기록을 모두 지웠습니다.";
+});
+$("wipeBox").addEventListener("toggle", () => { $("wipeNote").textContent = ""; wipeReady(); });
 $("backup").addEventListener("click", () => {
   const text = JSON.stringify(Object.fromEntries([...haveKeys(), ...savedKeys("visit|")].map(k => [k, [...store.get(k)]])));
   $("backupText").value = text;
