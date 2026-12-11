@@ -364,6 +364,12 @@ async function run() {
   check("우체국 소식의 시·도", await js(`[officeAreas({ "주소": "충청남도 금산군", "청": "충청청" }), officeAreas({ "주소": "파주시 탄현면", "청": "경인청" }), officeAreas({ "주소": "전남광주통합특별시 서구", "청": "전남청" }), officeAreas({ "주소": "대구시 달서구", "청": "경북청" })]`),
     [["충남"], ["경기", "인천"], ["전남", "광주"], ["대구"]]);
   await js(`location.hash = "office"`); await sleep(100);
+  const first = D.offices.events[0];
+  await type("eventQ", first["이름"] + "우체국");
+  check("개국·폐국·이전 검색", await js(`[...document.querySelectorAll("#officeEvents li")].every(li => li.textContent.includes(OFFICES.events[0]["이름"])) && document.querySelectorAll("#officeEvents li").length > 0`), true);
+  await type("eventQ", "없는이름xyz");
+  check("개국·폐국·이전 없음 안내", await js(`[document.querySelectorAll("#officeEvents li").length, document.getElementById("eventCount").textContent.startsWith("찾는 공고가 없습니다")]`), [0, true]);
+  await type("eventQ", "");
   const lunchName = Object.keys(D.offices.lunch)[0];
   await type("lunchQ", lunchName + "우체국");
   check("점심시간 찾기", await js(`document.querySelector("#lunchList li").textContent.includes(OFFICES.lunch[Object.keys(OFFICES.lunch)[0]][0])`), true);

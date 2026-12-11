@@ -100,6 +100,26 @@ def ranks(rows):
     return out
 
 
+def carried(tables):
+    """쪽이 넘어가며 머리글이 사라진 표에 앞 표의 머리글을 붙인다(칸 수가 같을 때만)."""
+    # shortcut: 칸 수가 같은 별개의 표도 이어붙인다(2026-12 공고에는 없었음), 잘못 읽힌 곳이 나오면 시간 칸 확인을 더한다
+    out, head = [], []
+    for rows in tables:
+        col, _, body = columns(rows)
+        if col is not None:
+            head = rows[:len(rows) - len(body)]
+        elif head and rows and len(rows[0]) == len(head[0]):
+            rows = head + rows
+        out.append(rows)
+    return out
+
+
+def missed(text, read_count):
+    """첨부 글의 점심시간 줄이 읽은 곳보다 뚜렷이 많으면 그 줄 수(표 일부를 놓친 것), 아니면 0."""
+    lines = sum(any(10 <= int(h1) <= 14 and 10 <= int(h2) <= 15 for h1, _, h2, _ in TIME.findall(line)) for line in text.split("\n"))
+    return lines if lines > read_count * 1.1 + 5 else 0
+
+
 def lunch_items(rows):
     """점심시간 표 → [(우체국, '12:00~13:00' 또는 ''(휴무 안 함))]. 시간이 여럿이면 뒤 칸(변경 후)을 쓴다."""
     col, head, body = columns(rows)
@@ -324,16 +344,48 @@ def make_list(path):
     print("등급", len(ranked), "곳")
 
 
+def lids(page):
+    """쪽 첫 줄에 윗선이 없는 표(세로선만 위로 나와 있다)의 윗선 자리."""
+    h, v = [e["top"] for e in page.horizontal_edges], [e["top"] for e in page.vertical_edges]
+    return [min(v)] if h and v and 5 < min(h) - min(v) < 60 else []
+
+
 def framed(page):
     """바깥 세로선이 없는 표: 가로줄 양끝을 세로선으로 삼아 다시 뽑는다."""
-    out = []
-    for table in page.find_tables():
+    out, lid = [], {"explicit_horizontal_lines": lids(page)}
+    for table in page.find_tables(lid):
         top, bottom = max(table.bbox[1] - 2, 0), min(table.bbox[3] + 2, page.height)
         lines = [e for e in page.horizontal_edges if top <= e["top"] <= bottom]
         if lines:
             left, right = min(e["x0"] for e in lines), max(e["x1"] for e in lines)
             area = page.crop((max(left - 1, 0), top, min(right + 1, page.width), bottom))
-            out += area.extract_tables({"explicit_vertical_lines": [left, right]})
+            out += area.extract_tables({"explicit_vertical_lines": [left, right], **lid})
+    return out
+
+
+def paired(words):
+    """한 곳이 두 줄인 '업무취급시간 | 점심휴무' 표(경북 훈령)는 표로 안 뽑혀 낱말 위치로 읽는다.
+    앞 영업시간이 끝나는 시각과 점심 시작이 같은 줄만 받는다. → [[우체국, 점심시간, 시행일]]"""
+    span = lambda w: re.fullmatch(r"(\d{1,2}):(\d\d)[~∼](\d{1,2}):(\d\d)", w["text"])
+    out = []
+    for lunch in words:
+        if not (got := span(lunch)):
+            continue
+        hours = [w for w in words if abs(w["top"] - lunch["top"]) <= 3 and 30 < lunch["x0"] - w["x0"] < 90
+                 and (m := span(w)) and (m[3], m[4]) == (got[1], got[2])]
+        if not hours:
+            continue
+        below = [w for w in words if 1 < w["top"] - lunch["top"] <= 9]
+        names = [w for w in below if re.search("[가-힣]", w["text"]) and 0 < hours[0]["x0"] - w["x0"] < 110]
+        if not names:
+            continue
+        name = max(names, key=lambda w: w["x0"])["text"]
+        if len(name.partition("(")[0]) < 2:  # 긴 이름이 두 줄로 나뉜 곳: 윗줄 앞부분을 붙인다
+            name = "".join(w["text"] for w in words if abs(w["top"] - lunch["top"]) <= 3 and 0 < hours[0]["x0"] - w["x0"] < 110
+                           and re.search("[가-힣]", w["text"])) + name
+        if name != "접수계":  # 우편집중국 접수 창구는 우체국이 아니다
+            start = next((w["text"] for w in below if 0 < w["x0"] - lunch["x0"] < 110 and DAY.search(w["text"])), "")
+            out.append([name, lunch["text"], start])
     return out
 
 
@@ -347,9 +399,16 @@ def parse(page, files, outer):
         for link in pdfs[:3]:
             data = collect.get(link)
             with pdfplumber.open(io.BytesIO(data)) as pdf:
+                pairs, listing = [], False
                 for p in pdf.pages[:40]:
-                    tables += framed(p) if outer else p.extract_tables()
-                    text += (p.extract_text() or "") + "\n"
+                    tables += framed(p) if outer else p.extract_tables({"explicit_horizontal_lines": lids(p)})
+                    said_here = p.extract_text() or ""
+                    text += said_here + "\n"
+                    listing = listing or "점심휴무" in said_here and "대상국명" in said_here
+                    if listing:
+                        pairs += paired(p.extract_words(use_text_flow=True))  # 글자가 흩어진 줄도 낱말이 된다
+                if pairs:
+                    tables.append([["국명", "점심휴무시간", "시행일"], *pairs])
     else:
         text, grids = plans.read_text(files)
         tables = [build.rows_of(g) for g in grids or build.body_tables(page)]
@@ -363,7 +422,7 @@ def read(url, outer=False):
     """parse 결과를 저장해 두고, 첨부 내용과 해석 코드가 같으면 다시 쓴다."""
     page = collect.get(url).decode("utf-8", "replace")
     _, files = server.parse_notice(page)
-    mark = hashlib.sha256(f"{PARSE}{outer}{inspect.getsource(parse)}{inspect.getsource(framed)}".encode())
+    mark = hashlib.sha256(f"{PARSE}{outer}{inspect.getsource(parse)}{inspect.getsource(framed)}{inspect.getsource(paired)}{inspect.getsource(lids)}".encode())
     mark.update(page.partition('class="seedbbsContentWrap">')[2].partition('class="bbsFileList"')[0].encode())
     for name, link in files:
         if name.lower().endswith((".pdf", ".hwpx", ".hwp")):
@@ -448,7 +507,7 @@ def gather(today):
         url = server.view_url("general", no)
         try:
             tables, text = read(url)
-            outer = read(url, outer=True)[0]
+            tables, outer = carried(tables), carried(read(url, outer=True)[0])
         except Exception as e:
             failed += 1
             print(f"  점심 공고 읽기 실패 {title}: {e}"[:140])
@@ -461,6 +520,8 @@ def gather(today):
             items, tables = wide, outer
         if not items and not proposal(text):
             check.append(f"점심 표를 못 읽음: {title} {url}")
+        elif items and (lines := missed(text, len(items))):
+            check.append(f"점심 표 일부를 놓쳤을 수 있음(글 {lines}줄, 읽은 곳 {len(items)}): {title} {url}")
         notes, known = {}, dict(lunch)
         for rows in tables:
             notes |= lunch_notes(rows, text)
@@ -523,6 +584,19 @@ def gather(today):
 
 
 def test():
+    word = lambda t, x, top: {"text": t, "x0": x, "top": top}
+    ruled = lambda h, v: type("P", (), {"horizontal_edges": [{"top": y} for y in h], "vertical_edges": [{"top": y} for y in v]})
+    assert lids(ruled([95, 119], [71, 430])) == [71] and lids(ruled([95], [95])) == [] and lids(ruled([300], [71])) == []
+    page = [word("9:00~11:30", 208, 111), word("11:30~12:30", 267, 111), word("1", 54, 116), word("대구", 95, 116), word("남대구", 155, 116),
+            word("2026.12.01.", 330, 116), word("12:30~18:00", 206, 121), word("(1시간)", 275, 121),
+            word("9:00~12:00", 208, 150), word("13:00~18:00", 267, 150), word("시간제", 155, 155)]  # 마지막 줄은 점심이 아니라 오후 영업
+    assert paired(page) == [["남대구", "11:30~12:30", "2026.12.01."]]
+    wrapped = [word("9:00~12:00", 208, 192), word("12:00~13:00", 267, 192), word("대구법원서부지", 139, 192), word("원(출)", 155, 200), word("13:00~18:00", 206, 200)]
+    assert paired(wrapped) == [["대구법원서부지원(출)", "12:00~13:00", ""]]
+    head, more = [["총괄국명", "국명", "점심휴무시간"], ["인천", "덕적", "12:00~13:00"]], [["파주", "파주다율동", "12:30~13:30"]]
+    assert [i for rows in carried([head, more]) for i in lunch_items(rows)] == [("덕적", "12:00~13:00"), ("파주다율동", "12:30~13:30")]
+    assert carried([head, [["a", "b"]]])[1] == [["a", "b"]]  # 칸 수가 다르면 붙이지 않는다
+    assert missed("12:00~13:00\n" * 20, 5) == 20 and not missed("12:00~13:00\n" * 20, 18)
     assert key("포천관인\n우편출장소 (포천)") == "포천관인" and office_of("경인지방우정청 고시 제2026-29호(우체국 폐국)") == "경인청"
     assert corrected({("통일동산", "개국"): {"이름": "통일동산", "종류": "개국", "날짜": "d", "청": "경인청"}},
                      {"이름": "파주통일동산", "종류": "개국", "날짜": "d", "청": "경인청"}) == [("통일동산", "개국")]
@@ -613,7 +687,8 @@ def test():
     class Page:  # 바깥선 없는 표(성남수진역): 가로줄 양끝을 세로선으로 넘긴다
         height, width, bbox = 800, 600, (100, 300, 500, 400)
         horizontal_edges = [{"x0": 40, "x1": 560, "top": 300}, {"x0": 36, "x1": 562, "top": 48}]
-        find_tables = lambda self: [self]
+        vertical_edges = []
+        find_tables = lambda self, s: [self]
         crop = lambda self, box: self
         extract_tables = lambda self, s: [s["explicit_vertical_lines"]]
     assert framed(Page()) == [[40, 560]]

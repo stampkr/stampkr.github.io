@@ -254,7 +254,10 @@ html { scroll-padding: 64px 0 80px; }
 <div class="card"><h3>점심시간 휴무 찾기 <span id="lunchCount"></span></h3>
 <input id="lunchQ" type="search" aria-label="우체국 이름" placeholder="우체국 이름 (예: 광화문)">
 <ul id="lunchList"></ul></div>
-<div class="card"><h3>개국·폐국·이전</h3><ul id="officeEvents"></ul></div>
+<div class="card"><h3>개국·폐국·이전 찾기</h3>
+<input id="eventQ" type="search" aria-label="개국·폐국·이전 검색" placeholder="이름·지역·종류 (예: 파주, 폐국)">
+<p class="hint" id="eventCount" role="status"></p>
+<ul id="officeEvents"></ul></div>
 </section>
 
 <section data-view="about" id="s-about" class="extra">
@@ -1067,12 +1070,24 @@ $("pastDate").value = $("pastDate").max = todayIso;
 $("pastName").addEventListener("input", findPast);
 $("pastDate").addEventListener("change", findPast);
 // ---- 우체국 소식
-for (const e of OFFICES.events) {
-  const li = add($("officeEvents"), "li", `${day(e["날짜"])} ${fullName(e)} ${kindText(e)}${e["마지막영업일"] ? ` (마지막 영업 ${short(e["마지막영업일"])})` : ""}${e["주소"] ? ` · ${e["주소"]}` : ""} `);
-  link(li, e["원문"], "공고");
-  li.append(" ");
-  outside(li, report("그 밖", `우체국 ${e["종류"]} · ${fullName(e)} · ${e["날짜"]}`), "틀린 정보 알리기", "report");
+// 이름은 '통일동산우체국'처럼 뒤에 우체국을 붙여 써도 찾는다
+function showEvents() {
+  const words = $("eventQ").value.split(/\s+/).filter(Boolean);
+  const found = OFFICES.events.filter(e => {
+    const text = [fullName(e), kindText(e), e["주소"], e["청"], day(e["날짜"])].join(" ");
+    return words.every(w => text.includes(w) || (officeKey(w) && e["이름"].includes(officeKey(w))));
+  });
+  $("officeEvents").replaceChildren();
+  $("eventCount").textContent = words.length ? (found.length ? `${found.length}건` : "찾는 공고가 없습니다. 최근 400일 공고만 담습니다.") : `최근 공고 ${found.length}건`;
+  for (const e of found) {
+    const li = add($("officeEvents"), "li", `${day(e["날짜"])} ${fullName(e)} ${kindText(e)}${e["마지막영업일"] ? ` (마지막 영업 ${short(e["마지막영업일"])})` : ""}${e["주소"] ? ` · ${e["주소"]}` : ""} `);
+    link(li, e["원문"], "공고");
+    li.append(" ");
+    outside(li, report("그 밖", `우체국 ${e["종류"]} · ${fullName(e)} · ${e["날짜"]}`), "틀린 정보 알리기", "report");
+  }
 }
+$("eventQ").addEventListener("input", showEvents);
+showEvents();
 $("lunchCount").textContent = `(${Object.keys(OFFICES.lunch).length}곳)`;
 $("lunchQ").addEventListener("input", () => {
   const q = officeKey($("lunchQ").value);
