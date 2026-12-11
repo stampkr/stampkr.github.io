@@ -366,6 +366,30 @@ def keep_offices(new, html):
     return old if len(new["lunch"]) < len(old.get("lunch", {})) * 0.9 else new
 
 
+def moved(places, events, since, until):
+    """공식 우체국 목록 기준일 뒤의 폐국·개국·이름 변경을 지도 목록에 반영한다. (남은 곳, 닫은 곳)"""
+    places, closed = {k: set(v) for k, v in places.items()}, {}
+    for e in sorted(events, key=lambda e: (e["날짜"], e["종류"] != "폐국")):
+        if not since < e["날짜"] <= until:
+            continue
+        address = e.get("주소") or ""
+        near = [k for k in places if k.split()[1] in address]  # '파주시 탄현면…'처럼 시·도 없는 주소도 있다
+        near = [k for k in near if k.split()[0] in address] or near
+        has = [k for k in places if e["이름"] in places[k]]
+        has = has if len(has) < 2 else [k for k in has if k in near]
+        if e["종류"] in ("폐국", "명칭 변경") and len(has) == 1:
+            places[has[0]].discard(e["이름"])
+            if e["종류"] == "폐국":
+                closed.setdefault(has[0], set()).add(e["이름"])
+            elif e.get("새이름"):
+                places[has[0]].add(e["새이름"])
+        elif e["종류"] == "개국" and len(near) == 1:
+            places[near[0]].add(e["이름"])
+            closed.get(near[0], set()).discard(e["이름"])  # 같은 이름으로 다시 연 곳
+    tidy_ = lambda d: {k: sorted(v) for k, v in d.items() if v}
+    return tidy_(places), tidy_(closed)
+
+
 def write_page(strict=True):
     """저장해 둔 자료로 index.html을 만든다. 접속하지 않는다."""
     data = read_json(LIVE, {}) | {"stamps": read_json(server.HISTORY_PATH, []),
@@ -396,6 +420,7 @@ def write_page(strict=True):
     spots = read_json(HERE / "offices_geo.json", {"곳": {}})
     official = read_json(HERE / "offices_list.json", {})  # 공식 우체국 목록
     listed, data["places"] = official.get("급", {}), official.get("곳", {})
+    data["places"], data["closed"] = moved(data["places"], found["events"], official.get("기준일", ""), date.today().isoformat())
     grade = listed | spots.get("급", {})
     for r in data["postmarks"]:  # 도장 공고의 '(취)', '(출)' 표시
         for name, mark in re.findall(r"([가-힣0-9]{2,15})\s*\((취|출)\)", r["사용관서"] or ""):
@@ -432,6 +457,10 @@ def test():
     assert issue_items({(0, 0): "명칭", (0, 1): "항공서간", (1, 0): "발행일", (1, 1): "2013.8.1."}) == []
     assert notice_number("우정사업본부 공고 제2026-71호(우표류 발행)") == "우정사업본부 공고 제2026-71호"
     assert notice_number("기념우표 발행", [("우정사업본부_공고_제2009-21호.hwp", "x")]) == "우정사업본부 공고 제2009-21호"
+    event = lambda kind, name, day, **more: {"종류": kind, "이름": name, "날짜": day, "주소": "파주시 탄현면"} | more
+    assert moved({"경기 파주시": ["통일동산", "가"]}, [event("개국", "파주통일동산", "2026-10-06"), event("폐국", "통일동산", "2026-10-06"),
+                  event("명칭 변경", "가", "2026-10-07", 새이름="나"), event("폐국", "나", "2027-01-01")], "2026-08-31", "2026-12-11") == (
+        {"경기 파주시": ["나", "파주통일동산"]}, {"경기 파주시": ["통일동산"]})
     head = 'class="seedbbsContentWrap">우정사업본부 고시 제 2008 - 5 호'
     assert notice_number("발행", [], head) == "우정사업본부 고시 제2008-5호" and notice_number("2004년도 발행계획") == ""
     assert "</script><b>" not in render({"stamps": [{"이름": "</script><b>"}]})

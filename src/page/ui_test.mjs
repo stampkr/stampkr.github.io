@@ -82,7 +82,9 @@ for (const r of [...D.marks, ...D.postmarks]) {
 }
 const lasting = r => r["끝"] === "9999-12-31" && r["시작"] <= TODAY;
 const current = [...open.values()].filter(r => !lasting(r));
-const always = [...open.values()].filter(lasting);
+// 사용 우체국이 빈 재공고는 같은 도장이 있으면 뺀다
+const always = [...open.values()].filter(lasting)
+  .filter((r, _, all) => r["사용관서"] || !all.some(x => x["사용관서"] && x["시작"] === r["시작"] && squash(x["이름"]) === squash(r["이름"])));
 const monthly = D.recent.filter(r => r["발행일"] >= TODAY.slice(0, 8) + "01");
 const past = D.postmarks.filter(r => !r["끝"] || r["끝"] < TODAY);
 const yearsOfStamps = [...new Set(dated.map(r => r["발행일"].slice(0, 4)))].sort().reverse();
@@ -348,17 +350,17 @@ async function run() {
   })()`), [true, "part", "part", [true], true, true]);
   check("정복 지도: 관광도장 전부가 어느 칸엔가 담긴다", await js(`(() => {
     localStorage.clear();
-    const r = always[0]; store.set(haveKey(r), new Set([OWN]));
+    const r = always.find(x => /관광/.test(x["구분"])); store.set(haveKey(r), new Set([OWN]));
     mapMode = "tour"; mapSido = mapGu = ""; collection();
     const cells = [...document.querySelectorAll("#mapTiles button small")].map(e => e.textContent.replace("완성 ", "").split("/"));
-    const total = cells.reduce((n, c) => n + Number(c[1] ?? c[0]), 0), got = document.querySelector("#mapSum").textContent.startsWith("전국 1/" + always.length + "종");
-    mapMode = "visit"; localStorage.clear(); return [total === always.length, got, tourItems().filter(x => x.sido === "기타").length < always.length / 10];
+    const total = cells.reduce((n, c) => n + Number(c[1] ?? c[0]), 0), got = document.querySelector("#mapSum").textContent.startsWith("전국 1/" + tourItems().length + "종");
+    mapMode = "visit"; localStorage.clear(); return [total === tourItems().length, got, tourItems().filter(x => x.sido === "기타").length < always.length / 10];
   })()`), [true, true, true]);
   check("연도별 완집: 누르면 표시, 우체국 기록은 지우지 않는다", await js(`(() => {
     localStorage.clear(); pickedYear = "2025"; collection();
     const rows = () => [...document.querySelectorAll("#yearList button")], n = rows().length;
     rows()[0].click(); const one = document.querySelector("#yearSum").textContent.includes(n + "종 중 1종"), card = document.querySelectorAll("#myList > details").length;
-    const noOffice = document.querySelector("#mySum").textContent.includes("소인 0개 · 우체국 0곳");
+    const noOffice = !/소인|지방청별|등급별/.test(document.querySelector("#mySum").textContent);
     rows()[0].click(); const off = savedKeys("have|").length;
     rows()[0].click(); const key = savedKeys("have|")[0]; store.set(key, new Set(["서울청|동대문"])); collection(); rows()[0].click();
     const kept = [...store.get(key)];
@@ -374,6 +376,37 @@ async function run() {
     const left = savedKeys("have|").length;
     localStorage.clear(); pickedYear = ""; return [on, left];
   })()`), ["true", 0]);
+  check("지도 이름이 목록 이름과 달라도 칠해진다", await js(`(() => {
+    localStorage.clear();
+    const pairs = Object.entries(OFFICES.geo).flatMap(([k, v]) => v.filter((_, i) => i % 3 === 2).map(s => [s, k]));
+    const [sido, name] = pairs.find(([s, k]) => !(byName.get(k) || []).some(p => p.sido === s) && placeOf(s, k));
+    store.set("visit|" + sido + "|" + name, new Set(["2026-01-05"]));
+    const done = visitItems().filter(x => x.done).length;
+    const found = new Set(pairs.map(([s, k]) => placeOf(s, k)).filter(Boolean)).size;
+    const input = document.getElementById("pastName"); input.value = placeOf(sido, name).name; input.dispatchEvent(new Event("input"));
+    const buttons = [...document.querySelectorAll("#pastFound button")].map(b => b.textContent);
+    input.value = ""; input.dispatchEvent(new Event("input")); localStorage.clear();
+    return [done, found > 1500, buttons.includes(name + " (" + sido + ")"), buttons.some(t => t.includes("목록에 없음"))];
+  })()`), [1, true, true, false]);
+  check("폐국한 곳은 다녀온 기록이 있을 때만 지도에 든다", await js(`(() => {
+    localStorage.clear();
+    const gone = PLACES.find(p => p.closed), before = visitItems().length;
+    if (!gone) return [true, true];
+    store.set("visit|" + gone.sido + "|" + gone.name, new Set(["2026-01-05"]));
+    const items = visitItems(); localStorage.clear();
+    return [items.length === before + 1, items.some(x => x.done && x.label === gone.name + " (폐국)")];
+  })()`), [true, true]);
+  check("이름에 '관광'·'전시'가 든 발행 도장도 완집에 든다", await js(`(() => {
+    const kept = new Set(issueMarks.flat().map(haveKey));
+    const rows = DATA.postmarks.filter(r => r["시작"] >= "2019" && r["지역"] === "전국" && /발행/.test(r["구분"]) && /전시|관광|축제/.test(r["이름"]));
+    return [rows.length > 0, rows.every(r => kept.has(haveKey(r)))];
+  })()`), [true, true]);
+  check("점심 검색이 30곳을 넘으면 알린다", await js(`(() => {
+    const input = document.getElementById("lunchQ"); input.value = "대구"; input.dispatchEvent(new Event("input"));
+    const first = document.querySelector("#lunchList li").textContent, n = document.querySelectorAll("#lunchList li").length;
+    input.value = ""; input.dispatchEvent(new Event("input"));
+    return [first.includes("곳 중 30곳"), n];
+  })()`), [true, 31]);
   check("명단 곳 수 표시", await js(`(() => {
     const r = DATA.postmarks.find(x => x["명단"] !== undefined && x["시작"]);
     return markCard(r).querySelector(".meta").textContent.includes(Object.values(DATA.lists[r["명단"]]).flat().length + "곳 · ");
