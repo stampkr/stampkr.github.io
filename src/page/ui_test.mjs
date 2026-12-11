@@ -565,12 +565,40 @@ async function run() {
   check("우표 검색어는 우체국 화면에 남지 않는다", await js(`document.getElementById("q").value`), "");
   await type("q", "파주시");
   check("우체국 화면의 위 검색칸은 점심 찾기", [await visible(), await js(`[document.getElementById("lunchQ").value, document.querySelectorAll("#lunchList li").length > 0, document.getElementById("q").placeholder]`)],
-    [["s-office"], ["파주시", true, "우체국·지역 점심시간"]]);
+    [["s-office"], ["파주시", true, "우체국 점심시간"]]);
   await type("lunchQ", "문산");
   check("아래 점심 칸을 고치면 위 칸도 같다", await js(`document.getElementById("q").value`), "문산");
   await js(`location.hash = "all"`); await sleep(100);
   check("점심 검색어는 우표 검색에 남지 않는다", await js(`[document.getElementById("q").value, document.getElementById("q").placeholder]`), ["", "우표·도장 검색"]);
   await js(`location.hash = "office"`); await sleep(100);
+  // 맨 첫 화면 위 검색칸에서도 우체국을 찾는다
+  await js(`location.hash = "all"`); await sleep(100);
+  await type("q", "파주시");
+  check("통합 검색에 우체국 1곳과 지도, 구역이 보인다", await js(`[document.querySelectorAll("#officeHits > div").length, [...document.querySelectorAll("#officeHits > div")].every(d => d.querySelectorAll("a.map").length === 2),
+    [...document.querySelectorAll("#found button")].some(b => b.textContent.startsWith("우체국 ")), !document.getElementById("officeMore").hidden, !document.getElementById("s-offices").hidden]`), [1, true, true, true, true]);
+  // 우체국이 없는 말을 한 글자씩 치면 빈 우체국 구역이 남지 않는다
+  await type("q", "한"); await type("q", "한글");
+  check("우체국이 없으면 구역이 숨는다", await js(`document.getElementById("s-offices").hidden`), true);
+  await type("q", "파주시");
+  await click("#officeMore");
+  check("'우체국 모두 보기'는 우체국 화면 점심 찾기로 간다", [await visible(), await js(`[document.getElementById("lunchQ").value, document.querySelectorAll("#lunchList li").length > 3]`)], [["s-office"], ["파주시", true]]);
+  await js(`location.hash = "all"`); await sleep(100);
+  await type("q", "서울");
+  check("시·도 이름만 치면 우체국은 분류 칸으로만", await js(`[document.querySelectorAll("#officeHits > div").length, [...document.querySelectorAll("#found button")].some(b => b.textContent.startsWith("우체국 "))]`), [0, true]);
+  await js(`location.hash = "office"`); await sleep(100);
+  // 모든 검색칸의 ✕
+  check("검색칸마다 ✕ 버튼", await js(`[...document.querySelectorAll('input[type="search"]')].every(i => i.parentElement.classList.contains("clearable") && i.nextElementSibling.classList.contains("clear"))`), true);
+  await js(`location.hash = "all"`); await sleep(100);
+  await type("q", "");
+  check("글이 없으면 ✕가 숨는다", await js(`getComputedStyle(document.querySelector("#q + .clear")).display`), "none");
+  await type("q", "한글");
+  check("글이 있으면 ✕가 보인다", await js(`getComputedStyle(document.querySelector("#q + .clear")).display !== "none"`), true);
+  await click("#q + .clear");
+  check("✕를 누르면 위 검색칸이 비고 처음 화면으로", [await visible(), await js(`document.getElementById("q").value`)], [["s-home"], ""]);
+  await js(`location.hash = "office"`); await sleep(100);
+  await type("lunchQ", "파주시");
+  await click("#lunchQ + .clear");
+  check("점심 찾기 ✕: 글과 결과가 지워진다", await js(`[document.getElementById("lunchQ").value, document.querySelectorAll("#lunchList li").length]`), ["", 0]);
   await type("lunchQ", "전북도청");
   check("법제처 훈령 점심은 원문 링크가 걸린다", await js(`(document.querySelector("#lunchList li a") || {}).href.startsWith("https://www.law.go.kr/")`), true);
   check("점심 시행일·예고", await js(`[

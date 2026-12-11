@@ -36,8 +36,14 @@ h1 a { display: inline-grid; place-items: center; width: 44px; height: 44px; bor
 #s-office .card a { margin-right: 14px; }
 #s-office ul { padding-left: 18px; }
 #eventKind { flex-wrap: wrap; margin-top: 8px; padding-bottom: 0; }
+.clearable { position: relative; display: block; }
+.clearable > input { padding-right: 36px; }
+.clear { position: absolute; top: 50%; right: 0; width: 40px; height: 40px; margin-top: -20px; padding: 0; border: 0; background: radial-gradient(circle, var(--line) 0 11px, transparent 12px); color: var(--sub); font-size: 13px; line-height: 1; }
+.clearable > input:placeholder-shown + .clear { display: none; }
+.clearable > input::-webkit-search-cancel-button { -webkit-appearance: none; display: none; }
+#officeHits > div { padding: 10px 14px; } #officeHits p { margin: 2px 0 4px; } #officeHits a { display: inline-block; min-height: 44px; margin-right: 14px; padding: 11px 0; color: var(--deep); font-weight: 800; }
 form { flex: 1; min-width: 0; margin: 0; }
-#q { width: 100%; min-height: 44px; padding: 0 16px; font-size: 16px; border: 2px solid var(--green); border-radius: 22px; background: var(--card); }
+#q { width: 100%; min-height: 44px; padding: 0 36px 0 16px; font-size: 16px; border: 2px solid var(--green); border-radius: 22px; background: var(--card); }
 #openSheet { flex: none; min-width: 58px; min-height: 44px; border: 1px solid var(--line); border-radius: 22px; background: var(--card); font-size: 14px; font-weight: 800; }
 #openMenu { flex: none; min-width: 44px; min-height: 44px; border: 1px solid var(--line); border-radius: 22px; background: var(--card); font-size: 18px; font-weight: 900; }
 #openSheet.on { background: var(--deep); border-color: var(--deep); color: var(--on); }
@@ -160,6 +166,12 @@ html { scroll-padding: 64px 0 80px; }
 <div class="chips" id="found" role="group" aria-label="검색 결과 분류" hidden></div>
 <div class="chips" id="markTabs" role="group" aria-label="날짜도장 구분" hidden></div>
 <div class="picks" id="markPicks" hidden><select id="markArea" aria-label="지역"></select><select id="markYear" aria-label="시작연도"></select><button type="button" id="clearPicks" hidden>해제</button></div>
+
+<section data-view="offices" id="s-offices">
+<h2>우체국 <b></b></h2>
+<div class="list" id="officeHits"></div>
+<button class="btn" id="officeMore" type="button" hidden></button>
+</section>
 
 <div id="s-home">
 <h2 id="dueTitle">곧 마감하는 날짜도장 <a href="#marks">전체 ›</a></h2>
@@ -753,7 +765,7 @@ function home() {
 }
 function show() {
   const v = view(), filtering = IDS.some(id => $(id).value.trim()), brief = v === "all" && !filtering;
-  $("q").placeholder = v === "office" ? "우체국·지역 점심시간" : "우표·도장 검색";
+  $("q").placeholder = v === "office" ? "우체국 점심시간" : "우표·도장 검색";
   $("q").setAttribute("aria-label", v === "office" ? "우체국 이름이나 지역으로 점심시간 찾기" : "우표·발행계획·날짜도장 통합 검색");
   const inArea = r => !area || (r["지역"] ? r["지역"].split(", ").includes(area) || (r["지역"] === "전국" && !["해외", "미확인"].includes(area)) : area === "미확인");
   const inYear = r => !markYear || yearOf(r["시작"] || r["공고일"]) === markYear;
@@ -795,6 +807,14 @@ function show() {
   $("titles").setAttribute("aria-pressed", withTitles);
   $("searchYear").value = picked;
 
+  // 구역을 접는 판단보다 먼저 채운다(안 그러면 앞 입력의 결과로 판단한다). 맨 위에는 1곳만 보이고 나머지는 '모두 보기'
+  const offs = filtering && v === "all" && $("q").value.trim() ? lunchFind($("q").value) : [];  // 우체국 이름·지역
+  $("officeHits").replaceChildren();
+  const top = offs.length && !wideQuery($("q").value) ? offs : [];
+  for (const r of top.slice(0, 1)) lunchRow($("officeHits"), r, "div");
+  $("s-offices").querySelector("b").textContent = top.length;
+  $("officeMore").hidden = top.length <= 1;
+  $("officeMore").textContent = `우체국 ${top.length}곳 모두 보기`;
   $("s-home").hidden = !brief;
   for (const s of document.querySelectorAll("[data-view]")) s.hidden = v === "all" ? brief || EXTRA.includes(s.dataset.view) : s.dataset.view !== v;
   if (v === "all" && brief) $("s-home").hidden = false;
@@ -803,6 +823,7 @@ function show() {
     const sections = [...document.querySelectorAll("section[data-view]:not(.extra):not(#s-go)")];
     if (sections.some(s => s.querySelector(".list").childElementCount)) for (const s of sections) s.hidden = !s.querySelector(".list").childElementCount;
   }
+  if (!top.length) $("s-offices").hidden = true;  // 모두 비어 안내만 남는 때도 빈 우체국 제목은 숨긴다
   // 날짜도장 탭은 셋 중 하나만. 검색 중 고른 칸이 비면 결과가 있는 칸을 보여준다.
   const sizes = { marks: now_.length, always: lasts.length, past: old.length };
   const sub = tapped || sizes[markSub] || !filtering ? markSub : Object.keys(sizes).find(k => sizes[k]) || markSub;
@@ -829,13 +850,25 @@ function show() {
   $("found").hidden = !filtering;
   $("status").textContent = filtering ? `검색 결과 ${v === "all" ? total : count[v] ?? total}건` : "";
   chips("found", [["all", `전체 ${total}`], ["search", `우표 ${there.search}`], ["marks", `날짜도장 ${there.marks}`], ["plan", `발행계획 ${there.plan}`],
-    ["month", `이달 ${there.month}`]], v, k => { location.hash = k; });
+    ["month", `이달 ${there.month}`], ...(offs.length ? [["office", `우체국 ${offs.length}`]] : [])], v, k => { carry = k === "office"; location.hash = k; });
   for (const a of document.querySelectorAll("nav a")) a.hash === "#" + v ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current");
   if (v === "my") collection();
 }
+// 모든 검색칸에 ✕: 적은 글을 한 번에 지운다(글이 없으면 CSS로 숨는다)
+for (const input of document.querySelectorAll('input[type="search"]')) {
+  const wrap = document.createElement("span");
+  wrap.className = "clearable";
+  input.replaceWith(wrap);
+  input.placeholder ||= " ";
+  wrap.append(input);
+  const x = add(wrap, "button", "✕", "clear");
+  x.type = "button";
+  x.setAttribute("aria-label", "입력 지우기");
+  x.addEventListener("click", () => { input.value = ""; input.dispatchEvent(new Event("input", { bubbles: true })); input.focus(); });
+}
 const again = () => { shown = shownPast = 40; shownAlways = 10; tapped = false; if (["my", "here", "office", "about"].includes(view())) location.hash = "all"; show(); };
 // 우체국 화면에서는 위 검색칸이 점심시간 찾기다. 그때 적은 말은 다른 화면의 우표 검색에 남기지 않는다
-let lent = false;
+let lent = false, carry = false;  // carry: 통합 검색의 말을 우체국 화면으로 가져간다
 for (const id of IDS) $(id).addEventListener("input", () => {
   if (id !== "q" || view() !== "office") return again();
   lent = true;
@@ -845,6 +878,7 @@ for (const id of IDS) $(id).addEventListener("input", () => {
 });
 $("lunchQ").addEventListener("input", () => { if (view() === "office") { lent = true; $("q").value = $("lunchQ").value; } });  // 아래 칸을 고치면 위 칸도 같게
 $("bar").addEventListener("submit", e => { e.preventDefault(); document.activeElement.blur(); if (view() !== "office") scrollTo(0, 0); });
+$("officeMore").addEventListener("click", () => { carry = true; location.hash = "office"; });
 $("openSheet").addEventListener("click", () => $("sheet").showModal());
 $("apply").addEventListener("click", () => { $("sheet").close(); scrollTo(0, 0); });
 $("sheet").addEventListener("click", e => { if (e.target === $("sheet") && e.clientY < $("sheet").getBoundingClientRect().top) $("sheet").close(); });
@@ -868,7 +902,7 @@ let current = view();
 history.scrollRestoration = "manual";
 addEventListener("scroll", () => { $("top").hidden = scrollY < 600; if (view() === current) scrolled[current] = scrollY; }, { passive: true });
 // 우표 검색어는 우체국 화면에 가져가지 않는다
-addEventListener("hashchange", () => { $("sheet").close(); current = view(); if (lent && current !== "office") { $("q").value = ""; lent = false; } else if (current === "office" && !lent) $("q").value = ""; const at = scrolled[current] || 0; show(); scrollTo(0, at); });
+addEventListener("hashchange", () => { let jump = false; $("sheet").close(); current = view(); if (lent && current !== "office") { $("q").value = ""; lent = false; } else if (current === "office" && carry) { carry = false; lent = true; $("lunchQ").value = $("q").value; $("lunchQ").dispatchEvent(new Event("input")); jump = true; } else if (current === "office" && !lent) $("q").value = ""; const at = scrolled[current] || 0; show(); scrollTo(0, at); if (jump) $("lunchQ").closest(".card").scrollIntoView(); });
 // 왼쪽 위 '우'는 홈 버튼: 검색어를 지우고 홈 맨 위로 간다
 $("toHome").addEventListener("click", e => { e.preventDefault(); for (const id of IDS) $(id).value = ""; scrolled.all = 0; location.hash = "all"; again(); scrollTo(0, 0); });
 // 이미 고른 탭을 다시 누르면 맨 위로
@@ -1419,25 +1453,31 @@ function lunchTable() {
 const regionOf = r => [r.sido, ...r.gu.split(" "), ...(r.sido === "전남광주" ? [r.gu.endsWith("구") ? "광주" : "전남"] : [])];
 let lunchRows, regionNames;
 $("lunchCount").textContent = `(${Object.keys(OFFICES.lunch).length}곳)`;
-$("lunchQ").addEventListener("input", () => {
-  const words = $("lunchQ").value.split(/\s+/).filter(w => officeKey(w)), q = officeKey($("lunchQ").value);
+// 이름이나 지역이 맞는 우체국. 통합 검색(맨 위 검색칸)과 점심 찾기가 같이 쓴다
+function lunchFind(text) {
+  const words = text.split(/\s+/).filter(w => officeKey(w)), q = officeKey(text);
   lunchRows ||= lunchTable();
   regionNames ||= new Set(lunchRows.flatMap(regionOf));  // '서구'처럼 지역 이름 그대로면 우체국 이름에서는 찾지 않는다
-  const found = !words.length ? [] : lunchRows.filter(r => words.every(w => regionOf(r).some(t => t.startsWith(w)) || (!regionNames.has(w) && r.name.includes(officeKey(w)))))
+  return !words.length ? [] : lunchRows.filter(r => words.every(w => regionOf(r).some(t => t.startsWith(w)) || (!regionNames.has(w) && r.name.includes(officeKey(w)))))
     .sort((a, b) => (b.name === q) - (a.name === q) || !!b.lunch - !!a.lunch);
-  const list = $("lunchList");
+}
+// '서울'처럼 시·도 이름 하나만 적으면 우표 검색일 수 있어, 우체국은 분류 칸으로만 알린다
+const wideQuery = text => { const w = text.trim().split(/\s+/); return w.length === 1 && lunchRows.some(r => r.sido === w[0] || (r.sido === "전남광주" && ["광주", "전남"].includes(w[0]))); };
+function lunchRow(list, r, tag) {
+  const li = add(list, tag, `${r.name}${gradeOf(r.name) ? ` (${gradeOf(r.name)})` : ""}${r.gu ? ` · ${r.sido} ${r.gu}` : ""}`);
+  add(li, "p", r.closed ? "폐국한 우체국입니다" : r.lunch ? lunchText(r.lunch) : NO_LUNCH, "hint");
+  if (r.closed) return;
+  const links = add(li, "div");
+  if (r.lunch && r.lunch[1]) link(links, noticeUrl(r.lunch[1]), "공고");
+  maps(links, officeName(r.name), r.sido, true);
+}
+$("lunchQ").addEventListener("input", () => {
+  const found = lunchFind($("lunchQ").value), list = $("lunchList");
   list.replaceChildren();
   // 한 시·군은 모두 보여야 한다(가장 많은 창원시가 64곳)
   if (found.length > 100) add(list, "li", `${found.length}곳 중 100곳만 보입니다. 시·군·구나 이름을 더 적어 주세요.`);
-  for (const r of found.slice(0, 100)) {
-    const li = add(list, "li", `${r.name}${gradeOf(r.name) ? ` (${gradeOf(r.name)})` : ""}${r.gu ? ` · ${r.sido} ${r.gu}` : ""}`);
-    add(li, "p", r.closed ? "폐국한 우체국입니다" : r.lunch ? lunchText(r.lunch) : NO_LUNCH, "hint");
-    if (r.closed) continue;
-    const links = add(li, "div");
-    if (r.lunch && r.lunch[1]) link(links, noticeUrl(r.lunch[1]), "공고");
-    maps(links, officeName(r.name), r.sido, true);
-  }
-  if (words.length && !found.length) add(list, "li", "찾는 우체국이 없습니다. 시·군·구(예: 파주시)나 우체국 이름을 적어 주세요.");
+  for (const r of found.slice(0, 100)) lunchRow(list, r, "li");
+  if ($("lunchQ").value.trim() && !found.length) add(list, "li", "찾는 우체국이 없습니다. 시·군·구(예: 파주시)나 우체국 이름을 적어 주세요.");
 });
 // ---- 메뉴·글자 크기
 const SIZES = [["1", "보통"], ["1.15", "크게"], ["1.3", "아주 크게"]];
