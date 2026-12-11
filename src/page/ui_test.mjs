@@ -36,7 +36,8 @@ async function connectWebKit() {
   const browser = await (await import("playwright")).webkit.launch();
   const p = await (await browser.newContext({ viewport: { width: 393, height: 700 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true })).newPage();
   p.on("pageerror", e => errors.push(String(e.stack || e)));
-  p.on("console", m => m.type() === "error" && errors.push(m.text()));
+  // 파일로 열면 manifest를 못 불러온다는 오류가 난다(실제 주소에서는 없음)
+  p.on("console", m => m.type() === "error" && !m.text().includes("Origin null is not allowed") && errors.push(m.text()));
   p.on("dialog", d => { errors.push("대화상자: " + d.message()); d.accept(); });
   send = async (method, a = {}) => {
     if (method === "Runtime.evaluate") return p.evaluate(a.expression).then(value => ({ result: { value } }), e => ({ exceptionDetails: { exception: { description: e.message } } }));
