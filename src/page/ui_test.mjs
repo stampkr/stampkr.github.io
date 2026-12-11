@@ -301,7 +301,7 @@ async function run() {
     showNearby(at[0], at[1]);
     const b = [...document.querySelectorAll("#nearby .card button")].find(e => e.textContent === "오늘 다녀옴");
     b.click(); collection();
-    const sum = document.querySelector("#mySum").textContent.includes("다녀온 우체국 1곳 · 방문 1번");
+    const sum = document.querySelector("#mySum").textContent.includes("다녀온 우체국 1곳 · 날짜 남긴 방문 1번");
     document.getElementById("backup").click(); const text = document.getElementById("backupText").value;
     b.click(); const off = savedKeys("visit|").length;
     document.getElementById("backupText").value = text; document.getElementById("restore").click();
@@ -343,7 +343,7 @@ async function run() {
     const tile = name => [...document.querySelectorAll("#mapTiles button")].find(b => b.firstChild.textContent === name);
     const top = document.querySelector("#mapSum").textContent.includes("발자국 1/16"), sido = tile("경기").className;
     tile("경기").click(); const gu = tile("파주시").className; tile("파주시").click();
-    const listed = [...document.querySelectorAll("#mapList li")].filter(l => l.textContent.startsWith("✓")).map(l => l.textContent.slice(2) === p.name);
+    const listed = [...document.querySelectorAll("#mapPick button")].filter(l => l.textContent.startsWith("✓")).map(l => l.textContent === "✓ " + p.name + " 26.1.5");
     const left = document.querySelector("#mapNote").textContent.includes("1곳은 빠졌습니다");
     document.querySelector("#mapPath button").click(); const back = document.querySelectorAll("#mapTiles button").length >= 16;
     localStorage.clear(); mapSido = mapGu = ""; return [top, sido, gu, listed, left, back];
@@ -407,6 +407,24 @@ async function run() {
     input.value = ""; input.dispatchEvent(new Event("input"));
     return [first.includes("곳 중 30곳"), n];
   })()`), [true, 31]);
+  check("지도 목록에서 날짜 모름 체크·해제, 날짜 있는 기록은 남는다", await js(`(() => {
+    localStorage.clear(); mapMode = "visit"; mapSido = "경기"; mapGu = "파주시"; collection();
+    const button = i => document.querySelectorAll("#mapPick button")[i], sum = () => document.querySelector("#mySum").textContent;
+    button(0).click();
+    const on = [button(0).getAttribute("aria-pressed"), savedKeys("visit|").length, sum().includes("다녀온 우체국 1곳 · 날짜 모름 1곳")];
+    document.getElementById("backup").click(); const saved = document.getElementById("backupText").value.includes("날짜모름");
+    button(0).click(); const off = [button(0).getAttribute("aria-pressed"), savedKeys("visit|").length];
+    button(0).click(); const key = savedKeys("visit|")[0]; store.set(key, new Set(["2026-01-05"])); collection(); button(0).click();
+    const kept = [...store.get(key)], told = button(0).textContent.includes("지난 방문 추가");
+    store.set(key, new Set(["메모"])); collection(); button(0).click(); const added = [...store.get(key)];
+    store.set(key, new Set(["2026-01-05", UNKNOWN])); collection(); const once = sum().includes("날짜 모름");
+    localStorage.clear(); mapSido = mapGu = ""; collection();
+    return [on, saved, off, kept, once, told, added];
+  })()`), [["true", 1, true], true, ["false", 0], ["2026-01-05"], false, true, ["메모", "날짜모름"]]);
+  check("군사우체국은 '제'가 있든 없든 목록의 곳에 이어진다", await js(`(() => {
+    const p = PLACES.find(x => /^제\\d+군사$/.test(x.name)), all = PLACES.filter(x => /군사$/.test(x.name));
+    return [placeOf(p.sido, p.name.slice(1)) === p, all.some(x => !x.name.startsWith("제")), all.filter(x => placeOf(x.sido, x.name) !== x).map(x => x.name)];
+  })()`), [true, true, []]);
   check("명단 곳 수 표시", await js(`(() => {
     const r = DATA.postmarks.find(x => x["명단"] !== undefined && x["시작"]);
     return markCard(r).querySelector(".meta").textContent.includes(Object.values(DATA.lists[r["명단"]]).flat().length + "곳 · ");

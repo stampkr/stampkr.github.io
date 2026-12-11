@@ -227,7 +227,9 @@ html { scroll-padding: 64px 0 80px; }
 <div class="pick" id="mapPath"></div>
 <p class="near" id="mapSum" role="status"></p>
 <div class="tiles" id="mapTiles"></div>
+<p class="hint" id="mapHint" hidden>이름을 누르면 '다녀옴(날짜 모름)'으로 표시하고, 다시 누르면 취소합니다. 날짜가 붙은 곳은 '지난 방문 추가'에서 바꿉니다.</p>
 <ul id="mapList"></ul>
+<div class="pick" id="mapPick"></div>
 <p class="hint" id="mapNote"></p>
 </div>
 <div class="card">
@@ -878,7 +880,7 @@ function collection() {
   }
   const sum = $("mySum");
   sum.replaceChildren();
-  add(sum, "p", keys.length ? `도장 ${keys.length}종` + (checks ? ` · 소인 ${checks}개 · 우체국 ${offices.size}곳` : "") : "아직 체크한 것이 없습니다. 날짜도장을 열고 '찍는 곳'에서 가진 우체국을 누르세요.", "near");
+  add(sum, "p", keys.length ? `도장 ${keys.length}종` + (checks ? ` · 소인 ${checks}개 · 우체국 ${offices.size}곳` : "") : "아직 체크한 도장이 없습니다. 날짜도장을 열고 '찍는 곳'에서 가진 우체국을 누르세요.", "near");
   if (!keys.length) add(sum, "a", "날짜도장 보러 가기").href = "#marks";
   if (checks) add(sum, "p", "우체국 수(지방청별): " + Object.entries(areas).sort((a, b) => b[1] - a[1]).map(([a, n]) => `${a} ${n}`).join(" · "), "hint");
   if (checks) add(sum, "p", "등급별: " + Object.entries(byGrade).sort((a, b) => b[1] - a[1]).map(([g, n]) => `${g} ${n}`).join(" · "), "hint");
@@ -886,8 +888,11 @@ function collection() {
     const all = [...store.get(k)], [, sido, name] = k.split("|");
     return all.filter(isDate).map(d => [d, sido, name, all.filter(x => x.startsWith(d + "|")).map(x => x.split("|").slice(2).join("|"))]);
   });
-  if (visits.length) {
-    add(sum, "p", `다녀온 우체국 ${new Set(visits.map(v => v[1] + v[2])).size}곳 · 방문 ${visits.length}번`, "near");
+  const dated = new Map();  // 곳 → 날짜를 남긴 적이 있는지
+  for (const k of visitKeys()) { const id = placeOfKey(k) || k; dated.set(id, dated.get(id) || [...store.get(k)].some(isDate)); }
+  if (dated.size) {
+    const unknown = [...dated.values()].filter(x => !x).length;
+    add(sum, "p", `다녀온 우체국 ${dated.size}곳` + (visits.length ? ` · 날짜 남긴 방문 ${visits.length}번` : "") + (unknown ? ` · 날짜 모름 ${unknown}곳` : ""), "near");
     const list = add(sum, "ul", "", "visits");
     for (const [date, sido, name, got] of visits.sort((a, b) => b[0].localeCompare(a[0])).slice(0, 30)) add(list, "li", `${day(date)} ${name}${sido ? ` (${sido})` : ""}${got.length ? ` — ${got.join(", ")}` : ""}`);
   }
@@ -912,6 +917,7 @@ const matched = new Map();
 function placeOf(sido, name) {
   const id = sido + "|" + name;
   if (!matched.has(id)) {
+    if (!byName.has(name) && /^\d+군사$/.test(name)) name = "제" + name;  // 위치 자료에는 '제'가 빠진 군사우체국이 있다
     let found = (byName.get(name) || []).filter(p => !sido || p.sido === sido);
     if (!found.length && sido && name) found = (bySido.get(sido) || []).filter(p =>
       ["", sido, p.gu, p.gu.slice(0, -1)].some((a, i) => (!i || a.length > 1) && (a + p.name === name || ["", "동", "읍", "면"].some(t => p.name === a + name + t))));
@@ -919,10 +925,28 @@ function placeOf(sido, name) {
   }
   return matched.get(id);
 }
-const visited = () => savedKeys("visit|").filter(k => [...store.get(k)].some(isDate)).map(k => { const [, sido, name] = k.split("|"); return placeOf(sido, name); });
+const UNKNOWN = "날짜모름";  // 언제 갔는지 모르는 방문
+const visitKeys = () => savedKeys("visit|").filter(k => [...store.get(k)].some(x => x === UNKNOWN || isDate(x)));
+const placeOfKey = k => { const [, sido, name] = k.split("|"); return placeOf(sido, name); };
+const visited = () => visitKeys().map(placeOfKey);
+// 지도 목록에서는 '날짜 모름'만 켜고 끈다. 날짜를 남긴 기록은 지우지 않는다
+function toggleVisit(p, i) {
+  const keys = visitKeys().filter(k => placeOfKey(k) === p), own = `visit|${p.sido}|${p.name}`;
+  // 긴 목록에서도 보이게 누른 버튼에도 알린다
+  const tell = text => { $("mapSum").textContent = $("mapPick").children[i].textContent = text; };
+  if (keys.some(k => [...store.get(k)].some(isDate))) { tell(`${p.name}: 날짜 기록은 '지난 방문 추가'에서 지웁니다`); return; }
+  const ok = keys.length ? keys.every(k => { const set = store.get(k); set.delete(UNKNOWN); return store.set(k, set); })
+    : store.set(own, store.get(own).add(UNKNOWN));
+  if (!ok) { tell("이 브라우저는 저장을 막고 있습니다."); return; }
+  const top = $("mapPick").children[i].getBoundingClientRect().top;
+  collection();
+  const next = $("mapPick").children[i];  // 위쪽 요약이 늘어도 누른 자리가 그대로 있게
+  if (next) { next.focus({ preventScroll: true }); scrollBy(0, next.getBoundingClientRect().top - top); }
+}
 function visitItems() {
-  const been = new Set(visited());
-  return PLACES.filter(p => !p.closed || been.has(p)).map(p => ({ sido: p.sido, gu: p.gu, label: p.name + (p.closed ? " (폐국)" : ""), done: been.has(p) }));
+  const been = new Set(visited()), last = new Map();  // 곳 → 가장 늦은 방문 날짜
+  for (const k of visitKeys()) for (const d of store.get(k)) if (isDate(d) && d > (last.get(placeOfKey(k)) || "")) last.set(placeOfKey(k), d);
+  return PLACES.filter(p => !p.closed || been.has(p)).map(p => ({ sido: p.sido, gu: p.gu, label: p.name + (p.closed ? " (폐국)" : ""), done: been.has(p), place: p, date: last.get(p) }));
 }
 function tourItems() {
   return always.filter(r => /관광/.test(r["구분"])).map(r => {
@@ -966,8 +990,17 @@ function showMap() {
     b.addEventListener("click", () => mapSido ? go(mapSido, name) : go(name, ""));
     return b;
   }));
+  $("mapHint").hidden = !mapGu || mapMode !== "visit";
   $("mapList").replaceChildren();
-  if (mapGu) for (const x of here) add($("mapList"), "li", (x.done ? "✓ " : "") + x.label);
+  $("mapPick").replaceChildren();
+  if (mapGu) here.forEach((x, i) => {
+    const text = (x.done ? "✓ " : "") + x.label + (x.date ? ` ${x.date.slice(2, 4)}.${short(x.date)}` : "");
+    if (mapMode === "tour") { add($("mapList"), "li", text); return; }
+    const b = add($("mapPick"), "button", text);
+    b.type = "button";
+    b.setAttribute("aria-pressed", x.done);
+    b.addEventListener("click", () => toggleVisit(x.place, i));
+  });
   const outside_ = mapMode === "visit" ? visited().filter(p => !p).length : 0;
   const lost = mapMode === "tour" && mapSido ? all.filter(x => x.sido === mapSido && x.gu === "기타").length : 0;
   $("mapNote").textContent = (mapMode === "tour" ? "지금 상시 사용 중인 관광도장 기준입니다. 날짜도장 카드의 '찍는 곳'이나 방문 기록에서 도장을 고르면 칠해집니다."
