@@ -561,6 +561,16 @@ async function run() {
   await click("#toHome"); await sleep(150);
   check("왼쪽 위 '우'는 홈 버튼", [await visible(), await js(`[document.getElementById("q").value, scrollY]`)], [["s-home"], ["", 0]]);
   await js(`location.hash = "office"`); await sleep(100);
+  await js(`location.hash = "all"`); await type("q", "연하"); await js(`location.hash = "office"`); await sleep(100);
+  check("우표 검색어는 우체국 화면에 남지 않는다", await js(`document.getElementById("q").value`), "");
+  await type("q", "파주시");
+  check("우체국 화면의 위 검색칸은 점심 찾기", [await visible(), await js(`[document.getElementById("lunchQ").value, document.querySelectorAll("#lunchList li").length > 0, document.getElementById("q").placeholder]`)],
+    [["s-office"], ["파주시", true, "우체국·지역 점심시간"]]);
+  await type("lunchQ", "문산");
+  check("아래 점심 칸을 고치면 위 칸도 같다", await js(`document.getElementById("q").value`), "문산");
+  await js(`location.hash = "all"`); await sleep(100);
+  check("점심 검색어는 우표 검색에 남지 않는다", await js(`[document.getElementById("q").value, document.getElementById("q").placeholder]`), ["", "우표·도장 검색"]);
+  await js(`location.hash = "office"`); await sleep(100);
   await type("lunchQ", "전북도청");
   check("법제처 훈령 점심은 원문 링크가 걸린다", await js(`(document.querySelector("#lunchList li a") || {}).href.startsWith("https://www.law.go.kr/")`), true);
   check("점심 시행일·예고", await js(`[

@@ -753,6 +753,8 @@ function home() {
 }
 function show() {
   const v = view(), filtering = IDS.some(id => $(id).value.trim()), brief = v === "all" && !filtering;
+  $("q").placeholder = v === "office" ? "우체국·지역 점심시간" : "우표·도장 검색";
+  $("q").setAttribute("aria-label", v === "office" ? "우체국 이름이나 지역으로 점심시간 찾기" : "우표·발행계획·날짜도장 통합 검색");
   const inArea = r => !area || (r["지역"] ? r["지역"].split(", ").includes(area) || (r["지역"] === "전국" && !["해외", "미확인"].includes(area)) : area === "미확인");
   const inYear = r => !markYear || yearOf(r["시작"] || r["공고일"]) === markYear;
   const own = v === "marks";  // 지역·연도 선택은 날짜도장 탭에만 건다(갈 날은 지역만)
@@ -832,8 +834,17 @@ function show() {
   if (v === "my") collection();
 }
 const again = () => { shown = shownPast = 40; shownAlways = 10; tapped = false; if (["my", "here", "office", "about"].includes(view())) location.hash = "all"; show(); };
-for (const id of IDS) $(id).addEventListener("input", again);
-$("bar").addEventListener("submit", e => { e.preventDefault(); document.activeElement.blur(); scrollTo(0, 0); });
+// 우체국 화면에서는 위 검색칸이 점심시간 찾기다. 그때 적은 말은 다른 화면의 우표 검색에 남기지 않는다
+let lent = false;
+for (const id of IDS) $(id).addEventListener("input", () => {
+  if (id !== "q" || view() !== "office") return again();
+  lent = true;
+  $("lunchQ").value = $("q").value;
+  $("lunchQ").dispatchEvent(new Event("input"));
+  $("lunchQ").closest(".card").scrollIntoView();
+});
+$("lunchQ").addEventListener("input", () => { if (view() === "office") { lent = true; $("q").value = $("lunchQ").value; } });  // 아래 칸을 고치면 위 칸도 같게
+$("bar").addEventListener("submit", e => { e.preventDefault(); document.activeElement.blur(); if (view() !== "office") scrollTo(0, 0); });
 $("openSheet").addEventListener("click", () => $("sheet").showModal());
 $("apply").addEventListener("click", () => { $("sheet").close(); scrollTo(0, 0); });
 $("sheet").addEventListener("click", e => { if (e.target === $("sheet") && e.clientY < $("sheet").getBoundingClientRect().top) $("sheet").close(); });
@@ -856,7 +867,8 @@ $("top").addEventListener("click", () => scrollTo({ top: 0, behavior: "smooth" }
 let current = view();
 history.scrollRestoration = "manual";
 addEventListener("scroll", () => { $("top").hidden = scrollY < 600; if (view() === current) scrolled[current] = scrollY; }, { passive: true });
-addEventListener("hashchange", () => { $("sheet").close(); current = view(); const at = scrolled[current] || 0; show(); scrollTo(0, at); });
+// 우표 검색어는 우체국 화면에 가져가지 않는다
+addEventListener("hashchange", () => { $("sheet").close(); current = view(); if (lent && current !== "office") { $("q").value = ""; lent = false; } else if (current === "office" && !lent) $("q").value = ""; const at = scrolled[current] || 0; show(); scrollTo(0, at); });
 // 왼쪽 위 '우'는 홈 버튼: 검색어를 지우고 홈 맨 위로 간다
 $("toHome").addEventListener("click", e => { e.preventDefault(); for (const id of IDS) $(id).value = ""; scrolled.all = 0; location.hash = "all"; again(); scrollTo(0, 0); });
 // 이미 고른 탭을 다시 누르면 맨 위로
