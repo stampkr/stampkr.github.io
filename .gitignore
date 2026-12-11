@@ -3,3 +3,4 @@ src/page/index.html
 src/page/live.json
 src/page/update.log
 __pycache__/
+.omc/

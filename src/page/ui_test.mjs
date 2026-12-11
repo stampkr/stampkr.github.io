@@ -1,5 +1,6 @@
 // 화면 동작 자동 시험. 실행: node ui_test.mjs  (index.html을 다시 만든 뒤)
 // 필요한 것: Node 22 이상, Edge 또는 Chrome (EDGE 환경변수로 경로 지정). 설치할 패키지 없음. 실패하면 종료코드 1.
+// UI_ENGINE=webkit이면 아이폰 사파리와 같은 계열 엔진으로 돌린다(playwright 필요, 서버의 webkit.yml에서 씀).
 // 기대 건수는 화면 코드를 쓰지 않고 index.html에 든 자료(JSON)에서 따로 센다. 오늘 날짜는 자료를 만든 날로 고정한다.
 import { spawn } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync, unlinkSync } from "node:fs";
@@ -16,20 +17,38 @@ const browser = process.env.EDGE || ["C:/Program Files (x86)/Microsoft/Edge/Appl
 const profile = process.env.UI_PROFILE || mkdtempSync(join(tmpdir(), "ui-test-"));
 const portFile = join(profile, "DevToolsActivePort");
 if (existsSync(portFile)) unlinkSync(portFile);
-const child = spawn(browser, ["--headless=new", "--disable-gpu", "--no-first-run", `--remote-debugging-port=${process.env.UI_PORT || 0}`,
+const webkit = process.env.UI_ENGINE === "webkit";
+const child = webkit ? null : spawn(browser, ["--headless=new", "--disable-gpu", "--no-first-run", `--remote-debugging-port=${process.env.UI_PORT || 0}`,
   `--user-data-dir=${profile}`, "about:blank"], { stdio: "ignore" });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 // 브라우저가 응답하지 않아도 3분 안에 실패로 끝낸다
-setTimeout(() => { console.error("시간 초과"); child.kill(); process.exit(1); }, 180000).unref();
+setTimeout(() => { console.error("시간 초과"); child?.kill(); process.exit(1); }, webkit ? 600000 : 180000).unref();
 
 let ws, id = 0, failed = 0, passed = 0;
 const waiting = new Map(), errors = [];
-const send = (method, params = {}) => new Promise((ok, no) => {
+let send = (method, params = {}) => new Promise((ok, no) => {
   waiting.set(++id, [ok, no]);
   ws.send(JSON.stringify({ id, method, params }));
 });
+// 위의 시험이 쓰는 크롬 통신 명령만 playwright WebKit으로 옮긴다
+async function connectWebKit() {
+  const browser = await (await import("playwright")).webkit.launch();
+  const p = await (await browser.newContext({ viewport: { width: 393, height: 700 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true })).newPage();
+  p.on("pageerror", e => errors.push(String(e.stack || e)));
+  p.on("console", m => m.type() === "error" && errors.push(m.text()));
+  p.on("dialog", d => { errors.push("대화상자: " + d.message()); d.accept(); });
+  send = async (method, a = {}) => {
+    if (method === "Runtime.evaluate") return p.evaluate(a.expression).then(value => ({ result: { value } }), e => ({ exceptionDetails: { exception: { description: e.message } } }));
+    if (method === "Page.addScriptToEvaluateOnNewDocument") await p.addInitScript(a.source);
+    if (method === "Page.navigate") await p.goto(a.url);
+    if (method === "Input.dispatchMouseEvent") { await p.mouse.move(a.x, a.y); await p.mouse[a.type === "mousePressed" ? "down" : "up"](); }
+    if (method === "Browser.close") await browser.close();
+  };
+  ws = { readyState: 1 };  // 끝낼 때 Browser.close를 보내게 한다
+}
 async function connect() {
+  if (webkit) return connectWebKit();
   let tabs;
   for (let i = 0; i < 150 && !tabs?.some(t => t.type === "page"); i++) {
     await sleep(100);
@@ -52,10 +71,11 @@ async function js(expression) {
   if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception.description);
   return r.result.value;
 }
+const fail = text => console.log((process.env.GITHUB_ACTIONS ? "::error::" : "") + text.replace(/\s*\n\s*/g, " ").slice(0, 900));
 function check(name, got, want) {
   const same = JSON.stringify(got) === JSON.stringify(want);
   same ? passed++ : failed++;
-  if (!same) console.log(`실패 ${name}: 화면 ${JSON.stringify(got)} / 기대 ${JSON.stringify(want)}`);
+  if (!same) fail(`실패 ${name}: 화면 ${JSON.stringify(got)} / 기대 ${JSON.stringify(want)}`);
 }
 // 실제 마우스 누르기: 다른 것에 가려 있으면 눌리지 않는다
 async function click(selector) {
@@ -528,10 +548,10 @@ async function run() {
 }
 
 try { await run(); }
-catch (e) { failed++; console.log("실패(중단):", e.message); }
+catch (e) { failed++; fail("실패(중단): " + e.message); }
 finally {
   if (ws?.readyState === 1) await send("Browser.close").catch(() => {});
-  else child.kill();
+  else child?.kill();
   await sleep(500);
   if (!process.env.UI_PROFILE) try { rmSync(profile, { recursive: true, force: true }); } catch {}
 }

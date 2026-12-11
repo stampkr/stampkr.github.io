@@ -13,18 +13,18 @@ SITE = Path(os.environ.get("STAMP_SITE") or HERE.parent / "우표안내_배포")
 LOG = HERE / "update.log"
 URL = "https://stampkr.github.io/"
 KEYS = ("stamps", "postmarks", "planYears")
-PAGE_SOURCES = ("build.py", "collect.py", "plans.py", "hwp5.py", "offices.py", "offices_geo.json", "offices_list.json", "offices_fix.json", "template.html", "ui_test.mjs", "update.py", "check.py")
+PAGE_SOURCES = ("build.py", "collect.py", "plans.py", "hwp5.py", "offices.py", "offices_geo.json", "offices_list.json", "offices_fix.json", "template.html", "ui_test.mjs", "update.py", "check.py", "watch.py")
 MCP_SOURCES = ("server.py", "server.py.lock", "region.py", "test_server.py", "LICENSE", "README.md")
 
 
 def counts(html):
     data = json.loads(re.search(r'<script type="application/json" id="data">(.*?)</script>', html, re.S)[1])
-    return {k: len(data[k]) for k in KEYS}
+    return {k: len(data[k]) for k in KEYS} | {"lunch": len(data.get("offices", {}).get("lunch", {}))}
 
 
 def shrunk(old, new):
-    """2% 넘게 줄면 접속 문제나 공고 형식 변경으로 본다."""
-    return [f"{k} {old[k]}→{new[k]}" for k in KEYS if new[k] < old[k] * 0.98]
+    """2%(점심은 오래된 공고가 빠지므로 10%) 넘게 줄면 접속 문제나 공고 형식 변경으로 본다."""
+    return [f"{k} {old[k]}→{new[k]}" for k in old if new[k] < old[k] * (0.9 if k == "lunch" else 0.98)]
 
 
 def say(text):
@@ -98,7 +98,8 @@ def release(message):
 
 def test():
     page = '<script type="application/json" id="data">{"stamps":[1,2],"postmarks":[1],"planYears":[]}</script>'
-    assert counts(page) == {"stamps": 2, "postmarks": 1, "planYears": 0}
+    assert counts(page) == {"stamps": 2, "postmarks": 1, "planYears": 0, "lunch": 0}
+    assert not shrunk({"lunch": 100}, {"lunch": 90}) and shrunk({"lunch": 100}, {"lunch": 0}) == ["lunch 100→0"]
     old = {"stamps": 100, "postmarks": 100, "planYears": 10}
     assert not shrunk(old, old | {"stamps": 98}) and shrunk(old, old | {"stamps": 97, "planYears": 9}) == ["stamps 100→97", "planYears 10→9"]
     print("OK")

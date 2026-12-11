@@ -50,3 +50,8 @@ jobs:
         with:
           path: ~/kr-stamp-cache
           key: stamp-${{ github.run_id }}
+
+      # 문제가 있으면 여기서 실패해 GitHub가 알린다. 화면은 이미 올라간 뒤다
+      - name: 점검
+        working-directory: src/page
+        run: python3 -B watch.py
