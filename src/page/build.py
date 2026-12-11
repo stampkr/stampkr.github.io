@@ -350,7 +350,7 @@ def live_data(issues, postmarks, check, today, failed=()):
 
 
 def render(data):
-    empty = {"recent": [], "marks": [], "check": [], "failed": [], "since": "", "built": "", "stamps": [], "planYears": [], "postmarks": [], "lists": [], "offices": {"geo": {}, "lunch": {}, "events": [], "grade": {}}}
+    empty = {"recent": [], "marks": [], "check": [], "failed": [], "since": "", "built": "", "stamps": [], "planYears": [], "postmarks": [], "lists": [], "places": {}, "offices": {"geo": {}, "lunch": {}, "events": [], "grade": {}}}
     text = json.dumps(empty | data, ensure_ascii=False).replace("<", "\\u003c")  # 글 속 </script>가 끼어들지 못하게
     return (HERE / "template.html").read_text(encoding="utf-8").replace("__DATA__", text)
 
@@ -394,7 +394,8 @@ def write_page(strict=True):
     data["lists"] = lists
     found = read_json(server.HISTORY_PATH.with_name("offices.json"), {"lunch": {}, "events": []})  # 없어도 우표 화면은 만든다
     spots = read_json(HERE / "offices_geo.json", {"곳": {}})
-    listed = read_json(HERE / "offices_list.json", {}).get("급", {})  # 공식 우체국 목록
+    official = read_json(HERE / "offices_list.json", {})  # 공식 우체국 목록
+    listed, data["places"] = official.get("급", {}), official.get("곳", {})
     grade = listed | spots.get("급", {})
     for r in data["postmarks"]:  # 도장 공고의 '(취)', '(출)' 표시
         for name, mark in re.findall(r"([가-힣0-9]{2,15})\s*\((취|출)\)", r["사용관서"] or ""):

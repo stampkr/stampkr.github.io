@@ -82,6 +82,13 @@ dt { color: var(--sub); } dd { margin: 0; }
 .menu a, .menu .size { display: block; min-height: 48px; padding: 12px 2px; border-bottom: 1px solid var(--line); color: var(--ink); text-decoration: none; font-weight: 800; }
 .menu .size button { min-height: 44px; margin-right: 6px; padding: 0 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
 .menu .size button[aria-pressed="true"] { background: var(--deep); border-color: var(--deep); color: var(--on); }
+.tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; }
+.tiles button { min-height: 56px; padding: 4px 2px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); font-size: 14px; line-height: 1.3; }
+.tiles button small { display: block; }
+.tiles button.part { background: var(--amber); color: var(--amberInk); font-weight: 800; }
+.tiles button.full { background: var(--deep); border-color: var(--deep); color: var(--on); font-weight: 900; }
+#yearList { flex-direction: column; }
+#yearList button { padding-top: 6px; padding-bottom: 6px; text-align: left; }
 .card { margin-top: 10px; padding: 4px 14px 12px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
 .card h3 { margin-left: 0; }
 .card input, .card textarea { width: 100%; min-height: 44px; padding: 8px 12px; font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--sub); border-radius: 10px; }
@@ -214,6 +221,24 @@ html { scroll-padding: 64px 0 80px; }
 <section data-view="my" id="s-my" class="extra">
 <h2>내 수집 현황</h2>
 <div class="card" id="mySum"></div>
+<div class="card">
+<h3>정복 지도</h3>
+<div class="chips" id="mapMode" role="group" aria-label="지도 구분"></div>
+<div class="pick" id="mapPath"></div>
+<p class="near" id="mapSum" role="status"></p>
+<div class="tiles" id="mapTiles"></div>
+<ul id="mapList"></ul>
+<p class="hint" id="mapNote"></p>
+</div>
+<div class="card">
+<h3>연도별 발행기념 도장 완집</h3>
+<div class="chips" id="yearTabs" role="group" aria-label="연도"></div>
+<p class="near" id="yearSum" role="status"></p>
+<p class="hint">받은 도장을 누르면 표시됩니다. 전시회·관광 도장은 빼고, 전국에서 함께 쓰는 발행 도장(기념·일반·연하)만 담습니다. 공고에서 읽은 것이라 빠질 수 있습니다.</p>
+<div class="pick" id="yearList"></div>
+<button type="button" class="btn" id="yearCopy">빠진 도장 글 복사</button>
+<textarea id="yearText" rows="6" aria-label="빠진 도장 글" readonly hidden></textarea>
+</div>
 <div class="list" id="myList"></div>
 <div class="card">
 <h3>지난 방문 추가</h3>
@@ -269,7 +294,7 @@ html { scroll-padding: 64px 0 80px; }
 <h3>개인정보 처리 안내</h3>
 <ul><li>회원가입이 없고, 만든이는 이 화면에서 방문자 정보를 모으지 않습니다.</li><li>보유 체크·방문 기록·글자 크기는 이 기기에만 저장됩니다. 브라우저 자료를 지우면 삭제됩니다.</li><li>위치는 버튼을 눌렀을 때만 기기 안에서 계산에 쓰며 저장·전송하지 않습니다.</li><li>'틀린 정보 알리기'를 누르면 해당 항목 이름('지금 여기'에서는 가까운 우체국 이름과 시·도)이 설문 주소에 담겨 구글에 전달됩니다.</li><li>의견 설문(구글 설문): 항목은 종류, 화면, 내용, 기기, 우사사 닉네임(선택). 목적은 오류 수정과 의견 반영. 처리 후 지체 없이, 늦어도 1년 안에 지웁니다. 다른 곳에 주지 않으며 구글 서버(국외)에 저장됩니다.</li><li>열람·정정·삭제 요청은 의견 설문으로 보내 주세요. 담당: 만든이 '두부'.</li><li>화면은 GitHub Pages로 제공되며 GitHub가 보안 목적으로 접속 기록(IP 등)을 남길 수 있습니다.</li><li>지도·원문 링크를 누르면 해당 사이트의 방침이 적용됩니다.</li></ul>
 <h3>출처</h3>
-<ul><li>우표·도장·우체국 공고: 우정사업본부 게시판(원문 링크 제공)</li><li>우체국 지도 위치: © OpenStreetMap contributors (ODbL)</li><li>총괄국·취급국 구분: 공공데이터포털 '전국 우체국 현황'(우정사업본부, 2026.8.31. 기준)</li></ul>
+<ul><li>우표·도장·우체국 공고: 우정사업본부 게시판(원문 링크 제공)</li><li>우체국 지도 위치: © OpenStreetMap contributors (ODbL)</li><li>총괄국·취급국 구분과 시·군·구별 우체국: 공공데이터포털 '전국 우체국 현황'(우정사업본부, 2026.8.31. 기준)</li></ul>
 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap 이용 조건</a>
 <a href="https://docs.google.com/forms/d/e/1FAIpQLSd0GozPhQIs2qhMzL83CsLR7qxO1Ahfmlj6ArzFsycKdqWFvA/viewform" target="_blank" rel="noopener">의견 · 삭제 요청</a>
 </div>
@@ -295,7 +320,7 @@ html { scroll-padding: 64px 0 80px; }
 <dialog id="menu" aria-labelledby="menuTitle">
 <h2><span id="menuTitle">더 보기</span> <button type="button" id="closeMenu" aria-label="닫기">✕</button></h2>
 <div class="menu">
-<a href="#my">내 수집 현황 · 기록 백업</a>
+<a href="#my">내 수집 · 정복 지도 · 백업</a>
 <a href="#here">지금 여기 도장 · 방문 알림</a>
 <a href="#office">우체국 소식 (점심시간·개국·폐국)</a>
 <div class="size" role="group" aria-label="글자 크기">글자 크기<br></div>
@@ -418,6 +443,9 @@ const store = {
   get(key) { try { return new Set(JSON.parse(localStorage.getItem(key) || "[]")); } catch { return new Set(); } },
   set(key, set) { try { localStorage.setItem(key, JSON.stringify([...set])); return true; } catch { return false; } }
 };
+const OWN = "수집";  // 우체국을 고르지 않고 가졌다고만 표시한 값
+const placed = set => [...set].filter(id => id.includes("|"));  // '청|우체국' 모양만
+const haveKey = r => `have|${r["원문"]}|${r["이름"]}|${r["시작"]}`;
 // 명단 표가 없는 도장은 사용관서에 적힌 곳을 쓴다. 전국·총괄국처럼 이름이 다 적히지 않은 것은 뺀다
 function named(offices) {
   if (!offices || /전국|총괄|제외|관서|\d+\s*개| 등 /.test(offices)) return [];
@@ -429,7 +457,7 @@ function officeList(body, r) {
   const key = `have|${r["원문"]}|${r["이름"]}|${r["시작"]}`, total = Object.values(groups).reduce((n, v) => n + v.length, 0);
   const few = total <= 5;  // 몇 곳 안 되면 접지 않고 바로 보여준다
   const box = add(body, few ? "div" : "details", "", "offices"), head = add(box, few ? "p" : "summary", "", "head");
-  const label = () => { const n = store.get(key).size; head.textContent = `찍는 곳 ${total}곳${n ? ` · 가진 곳 ${n}` : ""}`; };
+  const label = () => { const n = placed(store.get(key)).length; head.textContent = `찍는 곳 ${total}곳${n ? ` · 가진 곳 ${n}` : ""}`; };
   label();
   const fill = () => {
     add(box, "p", few ? "가진 곳을 누르면 표시됩니다(이 기기에만 저장)." : "가진 곳을 누르면 표시됩니다. 이 기기에만 저장되니 홈 화면에 추가해 쓰고, 가끔 아래 글을 복사해 보관하세요.", "hint");
@@ -838,7 +866,7 @@ function collection() {
   for (const r of [...DATA.postmarks, ...DATA.marks]) known.set(`have|${r["원문"]}|${r["이름"]}|${r["시작"]}`, r);
   const keys = haveKeys(), offices = new Set(), areas = {}, byGrade = {};
   let checks = 0;
-  for (const k of keys) for (const id of store.get(k)) {
+  for (const k of keys) for (const id of placed(store.get(k))) {
     const [area, name] = [id.slice(0, id.indexOf("|")), id.slice(id.indexOf("|") + 1)];
     checks++;
     if (offices.has(officeKey(name))) continue;
@@ -862,7 +890,107 @@ function collection() {
     for (const [date, sido, name, got] of visits.sort((a, b) => b[0].localeCompare(a[0])).slice(0, 30)) add(list, "li", `${day(date)} ${name}${sido ? ` (${sido})` : ""}${got.length ? ` — ${got.join(", ")}` : ""}`);
   }
   $("myList").replaceChildren(...keys.map(k => known.get(k)).filter(Boolean).sort((a, b) => b["시작"].localeCompare(a["시작"])).map(markCard));
+  showMap();
+  showYear();
 }
+// ---- 정복 지도: 다녀온 우체국·모은 관광도장을 전국 → 시·도 → 시·군·구로 본다
+const TILES = ["인천", "서울", "경기", "강원", "충남", "세종", "충북", "경북", "전북", "대전", "대구", "울산", "전남광주", "경남", "부산", "", "제주"];
+const PLACES = Object.entries(DATA.places).flatMap(([where, names]) => { const [sido, gu] = where.split(" "); return names.map(name => ({ sido, gu, name })); });
+const byName = new Map();
+for (const p of PLACES) byName.set(p.name, [...(byName.get(p.name) || []), p]);
+function visitItems() {
+  const been = new Set(savedKeys("visit|").filter(k => [...store.get(k)].some(isDate)).map(k => k.slice(6)));
+  // 지역 없이 남긴 방문은 그 이름이 전국에 하나일 때만 칠한다
+  return PLACES.map(p => ({ sido: p.sido, gu: p.gu, label: p.name, id: p.sido + "|" + p.name, done: been.has(p.sido + "|" + p.name) || (byName.get(p.name).length === 1 && been.has("|" + p.name)) }));
+}
+function tourItems() {
+  return always.map(r => {
+    const office = named(r["사용관서"])[0] || r["사용관서"] || "", area = /^[가-힣]{2,4}$/.test(r["지역"]) && !["전국", "해외", "미확인"].includes(r["지역"]) ? r["지역"] : "";
+    const hits = (byName.get(officeKey(office)) || []).filter(p => !area || p.sido.includes(area));
+    const at = hits.length === 1 ? hits[0] : { sido: TILES.find(t => area && t.includes(area)) || "기타", gu: "기타" };
+    return { sido: at.sido, gu: at.gu, label: `${clean(r["이름"])} (${office})`, done: store.get(haveKey(r)).size > 0 };
+  });
+}
+let mapMode = "visit", mapSido = "", mapGu = "";
+const doneOf = items => items.filter(x => x.done).length;
+function showMap() {
+  chips("mapMode", [["visit", "다녀온 우체국"], ["tour", "관광도장"]], mapMode, m => { mapMode = m; mapSido = mapGu = ""; showMap(); });
+  const all = mapMode === "tour" ? tourItems() : visitItems();
+  const here = all.filter(x => (!mapSido || x.sido === mapSido) && (!mapGu || x.gu === mapGu));
+  const go = (sido, gu) => { mapSido = sido; mapGu = gu; showMap(); };
+  $("mapPath").replaceChildren();
+  if (mapSido) for (const [text, sido, gu] of [["전국", "", ""], [mapSido, mapSido, ""], ...(mapGu ? [[mapGu, mapSido, mapGu]] : [])]) {
+    const b = add($("mapPath"), "button", text);
+    b.type = "button";
+    b.setAttribute("aria-pressed", sido === mapSido && gu === mapGu);
+    b.addEventListener("click", () => go(sido, gu));
+  }
+  const done = doneOf(here), unit = mapMode === "tour" ? "종" : "곳";
+  let text = `${mapGu || mapSido || "전국"} ${done}/${here.length}${unit}` + (here.length && done === here.length ? " 완성!" : "");
+  if (!mapSido) {
+    const areas = TILES.filter(Boolean).map(t => all.filter(x => x.sido === t));
+    text += ` · 발자국 ${areas.filter(a => doneOf(a)).length}/${areas.length}개 시·도 · 완성 ${areas.filter(a => a.length && doneOf(a) === a.length).length}`;
+  }
+  $("mapSum").textContent = text;
+  const names = !mapSido ? [...TILES, ...(all.some(x => x.sido === "기타") ? ["기타"] : [])]
+    : !mapGu ? [...new Set(here.map(x => x.gu))].sort((a, b) => a.localeCompare(b, "ko")) : [];
+  $("mapTiles").replaceChildren(...names.map(name => {
+    if (!name) return document.createElement("span");
+    const items = mapSido ? here.filter(x => x.gu === name) : all.filter(x => x.sido === name), n = doneOf(items);
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = name;
+    add(b, "small", items.length && n === items.length ? `완성 ${n}` : `${n}/${items.length}`);
+    b.className = !n ? "" : n === items.length ? "full" : "part";
+    b.disabled = !items.length;
+    b.addEventListener("click", () => mapSido ? go(mapSido, name) : go(name, ""));
+    return b;
+  }));
+  $("mapList").replaceChildren();
+  if (mapGu) for (const x of here) add($("mapList"), "li", (x.done ? "✓ " : "· ") + x.label);
+  const known = new Set(all.map(x => x.id)), outside_ = mapMode === "visit" ? savedKeys("visit|").map(k => k.slice(6)).filter(id => !known.has(id) && !(id[0] === "|" && byName.get(id.slice(1))?.length === 1)).length : 0;
+  $("mapNote").textContent = (mapMode === "tour" ? "지금 상시 사용 중인 관광도장 기준입니다. 날짜도장 카드의 '찍는 곳'이나 방문 기록에서 도장을 고르면 칠해집니다."
+    : "'지금 여기'나 '지난 방문 추가'에 남긴 방문을 칠합니다. 우체국 목록은 2026.8.31. 기준입니다.") + (outside_ ? ` 목록과 맞추지 못한 방문 ${outside_}곳은 빠졌습니다.` : "");
+}
+// ---- 연도별 완집: 전국에서 함께 쓰는 발행 도장
+// 우체국을 더해 다시 낸 공고는 한 도장으로 묶는다(앞이 새 공고)
+const reissued = new Map();
+for (const r of [...new Map([...DATA.postmarks, ...DATA.marks].filter(r => r["시작"] >= "2019" && r["지역"] === "전국" && !/전시|관광|축제/.test(r["구분"] + r["이름"]))
+  .map(r => [haveKey(r), r])).values()].sort((a, b) => a["시작"].localeCompare(b["시작"]) || b["원문"].localeCompare(a["원문"]))) {
+  const id = r["시작"] + r["이름"].replace(/\s|\*/g, "");
+  reissued.set(id, [...(reissued.get(id) || []), r]);
+}
+const issueMarks = [...reissued.values()];
+const owned = group => group.some(r => store.get(haveKey(r)).size);
+const issueYears = [...new Set(issueMarks.map(g => g[0]["시작"].slice(0, 4)))].sort().reverse();
+let pickedYear = "";
+function showYear() {
+  pickedYear ||= issueYears.find(y => y <= todayIso.slice(0, 4)) || issueYears[0] || "";
+  chips("yearTabs", issueYears.map(y => [y, y]), pickedYear, y => { pickedYear = y; $("yearText").hidden = true; showYear(); });
+  const rows = issueMarks.filter(g => g[0]["시작"].startsWith(pickedYear)), got = rows.filter(owned).length;
+  const soon = rows.filter(g => g[0]["시작"] > todayIso).length;
+  $("yearSum").textContent = rows.length ? `${pickedYear}년 ${rows.length}종 중 ${got}종` + (got === rows.length ? " 완집!" : ` · 남은 ${rows.length - got}종`) + (soon ? ` (아직 안 나온 ${soon}종 포함)` : "") : "담긴 도장이 없습니다.";
+  $("yearList").replaceChildren(...rows.map((group, i) => {
+    const b = document.createElement("button"), r = group[0], on = owned(group);
+    b.type = "button";
+    b.textContent = `${on ? "✓ " : ""}${short(r["시작"])} ${clean(r["이름"])}` + (r["시작"] > todayIso ? " (예정)" : "");
+    b.setAttribute("aria-pressed", on);
+    b.addEventListener("click", () => {
+      if (group.some(x => placed(store.get(haveKey(x))).length)) { $("yearSum").textContent = "우체국을 고른 기록이 있어 여기서는 지우지 않습니다. 아래 도장 카드의 '찍는 곳'에서 바꾸세요."; return; }
+      const saved = on ? group.every(x => { const set = store.get(haveKey(x)); set.delete(OWN); return store.set(haveKey(x), set); }) : store.set(haveKey(r), new Set([OWN]));
+      if (!saved) { $("yearSum").textContent = "이 브라우저는 저장을 막고 있습니다."; return; }
+      collection();
+      $("yearList").children[i]?.focus({ preventScroll: true });
+    });
+    return b;
+  }));
+}
+$("yearCopy").addEventListener("click", () => {
+  const missing = issueMarks.filter(g => g[0]["시작"].startsWith(pickedYear) && g[0]["시작"] <= todayIso && !owned(g)).map(g => g[0]);
+  const text = `[구합니다] ${pickedYear}년 발행기념 도장\n` + missing.map(r => `${short(r["시작"])} ${clean(r["이름"])}`).join("\n");
+  const show_ = () => { $("yearText").hidden = false; $("yearText").value = text; $("yearText").select(); };
+  navigator.clipboard ? navigator.clipboard.writeText(text).then(() => { $("yearSum").textContent = `빠진 ${missing.length}종 글을 복사했습니다.`; }, show_) : show_();
+});
 $("backup").addEventListener("click", () => {
   const text = JSON.stringify(Object.fromEntries([...haveKeys(), ...savedKeys("visit|")].map(k => [k, [...store.get(k)]])));
   $("backupText").value = text;
@@ -1049,14 +1177,18 @@ $("watch").addEventListener("click", () => {
 // ---- 지난 방문 추가
 function findPast() {
   const q = officeKey($("pastName").value), date = $("pastDate").value;
-  const found = q ? Object.entries(OFFICES.geo).filter(([k]) => k.includes(q)).sort((a, b) => (b[0] === q) - (a[0] === q))
-    .flatMap(([k, at]) => [...new Set(at.filter((_, i) => i % 3 === 2))].map(sido => ({ key: k, sido }))).slice(0, 12) : [];
+  const hits = new Map();
+  if (q) {
+    for (const p of PLACES) if (p.name.includes(q)) hits.set(p.sido + "|" + p.name, { key: p.name, sido: p.sido });
+    for (const [k, at] of Object.entries(OFFICES.geo)) if (k.includes(q)) for (let i = 2; i < at.length; i += 3) hits.set(at[i] + "|" + k, { key: k, sido: at[i] });
+  }
+  const found = [...hits.values()].sort((a, b) => (b.key === q) - (a.key === q)).slice(0, 12);
   if (q && !found.some(o => o.key === q)) found.push({ key: q, sido: "" });
   $("pastEdit").replaceChildren();
   $("pastFound").replaceChildren(...found.map(o => {
     const b = document.createElement("button");
     b.type = "button";
-    b.textContent = `${o.key} (${o.sido || "지도에 없음"})`;
+    b.textContent = `${o.key} (${o.sido || "목록에 없음"})`;
     b.addEventListener("click", () => {
       $("pastEdit").replaceChildren();
       if (!isDate(date) || date > todayIso) { add($("pastEdit"), "p", "오늘이나 지난 날짜를 골라 주세요.", "hint"); return; }

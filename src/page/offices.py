@@ -329,6 +329,24 @@ def make_geo(path):
     print("좌표", len(spots), "곳")
 
 
+SIDO = {"서울": "서울", "서우": "서울", "부산": "부산", "대구": "대구", "인천": "인천", "전남": "전남광주", "광주": "전남광주", "대전": "대전", "울산": "울산",
+        "세종": "세종", "경기": "경기", "강원": "강원", "충청북": "충북", "충청남": "충남", "전북": "전북", "경상북": "경북", "경상남": "경남", "제주": "제주"}  # '서우'는 원본 오타
+
+
+def place(address):
+    """도로명 주소 → '시·도 시·군·구'. 세종은 나누지 않는다."""
+    words = re.sub(r"^\s*\([^)]*\)", "", address).split()
+    sido = next(v for k, v in SIDO.items() if words[0].startswith(k))
+    if sido == "세종":
+        return "세종 세종"
+    gu = {"안신시": "안산시", "갇동구": "강동구"}.get(words[1], words[1])  # 원본 오타
+    if gu[-1] == "읍":  # '대구광역시 군위읍'처럼 군 이름이 빠진 주소
+        gu = gu[:-1] + "군"
+    elif gu[-1] not in "시군구":  # '서대문구독립문공원길13'처럼 붙은 주소
+        gu = re.match(".+?구", gu)[0]
+    return f"{sido} {gu}"
+
+
 def make_list(path):
     """공공데이터포털 '전국 우체국 현황' CSV → offices_list.json. 새 파일이 나오면 손으로 받아 다시 만든다."""
     rows = list(csv.reader(io.StringIO(Path(path).read_text(encoding="utf-8-sig"))))[1:]
@@ -338,10 +356,15 @@ def make_list(path):
         if grade := ("총괄국" if full in heads else "취급국" if full.endswith("우편취급국") else "출장소" if full.endswith("출장소") else ""):
             ranked[key(full)] = grade
     assert len(rows) > 3000 and list(ranked.values()).count("총괄국") > 200, "우체국 목록 모양이 다릅니다"
+    places = {}
+    for r in rows:
+        if "운영중지" not in r[4]:
+            places.setdefault(place(r[4]), set()).add(key(r[2]))
     (build.HERE / "offices_list.json").write_text(json.dumps(
-        {"출처": "공공데이터포털 15070368 전국 우체국 현황(우정사업본부)", "기준일": "2026-08-31", "급": dict(sorted(ranked.items()))},
+        {"출처": "공공데이터포털 15070368 전국 우체국 현황(우정사업본부)", "기준일": "2026-08-31", "급": dict(sorted(ranked.items())),
+         "곳": {k: sorted(v) for k, v in sorted(places.items())}},
         ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    print("등급", len(ranked), "곳")
+    print("등급", len(ranked), "곳, 지역", len(places), "개 시·군·구", sum(map(len, places.values())), "곳")
 
 
 def lids(page):
@@ -586,6 +609,7 @@ def gather(today):
 def test():
     word = lambda t, x, top: {"text": t, "x0": x, "top": top}
     ruled = lambda h, v: type("P", (), {"horizontal_edges": [{"top": y} for y in h], "vertical_edges": [{"top": y} for y in v]})
+    assert place("(임시청사)충청남도 천안시 동남구 1") == "충남 천안시" and place("인천광역시 제물포구송화로 10") == "인천 제물포구" and place("세종특별자치시  시청대로 180") == "세종 세종" and place("경기도 안신시 단원구 1") == "경기 안산시"
     assert lids(ruled([95, 119], [71, 430])) == [71] and lids(ruled([95], [95])) == [] and lids(ruled([300], [71])) == []
     page = [word("9:00~11:30", 208, 111), word("11:30~12:30", 267, 111), word("1", 54, 116), word("대구", 95, 116), word("남대구", 155, 116),
             word("2026.12.01.", 330, 116), word("12:30~18:00", 206, 121), word("(1시간)", 275, 121),
