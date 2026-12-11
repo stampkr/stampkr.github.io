@@ -505,6 +505,8 @@ async function run() {
   const lunchName = Object.keys(D.offices.lunch)[0];
   await type("lunchQ", lunchName + "우체국");
   check("점심시간 찾기", await js(`document.querySelector("#lunchList li").textContent.includes(OFFICES.lunch[Object.keys(OFFICES.lunch)[0]][0])`), true);
+  await type("lunchQ", "전북도청");
+  check("법제처 훈령 점심은 원문 링크가 걸린다", await js(`(document.querySelector("#lunchList li a") || {}).href.startsWith("https://www.law.go.kr/")`), true);
   check("점심 시행일·예고", await js(`[
     lunchText(["12:00~13:00", "", false, "", "2099-01-05", "11:30~12:30", false], new Date(2026, 11, 11, 11, 40)),
     lunchText(["12:00~13:00", "", false, "", "2099-01-05", null, true], new Date(2026, 11, 11, 12, 30)),

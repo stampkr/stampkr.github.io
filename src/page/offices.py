@@ -284,10 +284,12 @@ def odd(day, posted):
     return not -180 <= (date.fromisoformat(day) - date.fromisoformat(posted)).days <= 400
 
 
-def office_of(title):
-    """공고를 낸 지방우정청. 같은 이름의 다른 지역 우체국과 섞이지 않게 쓴다."""
-    m = re.search(r"(서울|경인|부산|충청|전남|경북|전북|강원|제주)지방우정청", build.label(title))
-    return m[1] + "청" if m else ""
+def office_of(title, text=""):
+    """공고를 낸 지방우정청. 같은 이름의 다른 지역 우체국과 섞이지 않게 쓴다.
+    제목에 없으면 본문의 발신 명의('○○지방우정청장', '○○지방우정청 고시')를 본다. 둘 이상이면 비운다."""
+    names = r"(서울|경인|부산|충청|전남|경북|전북|강원|제주)지방우정청"
+    found = set(re.findall(names, build.label(title))) or set(re.findall(names + "(?:장|고시|공고)", build.label(text)))
+    return found.pop() + "청" if len(found) == 1 else ""
 
 
 def corrected(events, item):
@@ -347,6 +349,10 @@ def place(address):
     return f"{sido} {gu}"
 
 
+# 2026.7.1. 인천 중구·동구 폐지(법률 제21247호). 원본 목록에 옛 주소가 남은 곳
+NEW_GU = {"국제우편물류센터": "인천 영종구"}
+
+
 def make_list(path):
     """공공데이터포털 '전국 우체국 현황' CSV → offices_list.json. 새 파일이 나오면 손으로 받아 다시 만든다."""
     rows = list(csv.reader(io.StringIO(Path(path).read_text(encoding="utf-8-sig"))))[1:]
@@ -359,7 +365,8 @@ def make_list(path):
     places = {}
     for r in rows:
         if "운영중지" not in r[4]:
-            places.setdefault(place(r[4]), set()).add(key(r[2]))
+            places.setdefault(NEW_GU.get(key(r[2])) or place(r[4]), set()).add(key(r[2]))
+    assert not {"인천 중구", "인천 동구"} & set(places), "폐지된 인천 중구·동구 주소가 남았습니다"
     (build.HERE / "offices_list.json").write_text(json.dumps(
         {"출처": "공공데이터포털 15070368 전국 우체국 현황(우정사업본부)", "기준일": "2026-08-31", "급": dict(sorted(ranked.items())),
          "곳": {k: sorted(v) for k, v in sorted(places.items())}},
@@ -475,6 +482,19 @@ def titles(words, since):
     return sorted((r for r in found.values() if r[1] >= since), key=lambda r: r[1])
 
 
+def add_rule(lunch, rule):
+    """게시판에 없는 훈령(법제처)을 점심 목록에 넣는다. 그보다 뒤에 나온 게시판 공고는 그대로 둔다."""
+    out = []
+    for full, time in rule["점심"].items():
+        name = key(full)
+        old = lunch.get(name)
+        if old and old["청"] not in ("", rule["청"]):
+            out.append(f"훈령과 다른 지역의 같은 이름(넣지 않음): {name} {rule['원문']}")
+        elif not old or old["공고일"] <= rule["공고일"]:
+            lunch[name] = {"시간": time, "공고일": rule["공고일"], "원문": rule["원문"], "청": rule["청"]}
+    return out
+
+
 def fixed(lunch, events, fixes):
     """손으로 고친 내용(offices_fix.json)을 덮어쓴다."""
     for name, time in fixes.get("점심", {}).items():
@@ -548,24 +568,27 @@ def gather(today):
         notes, known = {}, dict(lunch)
         for rows in tables:
             notes |= lunch_notes(rows, text)
-        undated = False
+        undated, office = False, office_of(title, text)
         for name, time in items:  # 날짜순이라 최신 공고가 남는다
             note = dict(notes.get(name, {}))
             if note.get("시행일", "") > posted and odd(note["시행일"], posted):
                 del note["시행일"]
             undated = undated or "시행일" not in note
-            entry = {"시간": time, "공고일": posted, "원문": url, "청": office_of(title)} | ({"시범": True} if "시범" in title else {}) | ({"예고": True} if proposal(text) else {})
+            entry = {"시간": time, "공고일": posted, "원문": url, "청": office} | ({"시범": True} if "시범" in title else {}) | ({"예고": True} if proposal(text) else {})
             lunch[name] = lunch_entry(entry, note, known.get(name), today.isoformat())
         if no in rules and items:
-            listed[office_of(title)] = posted, {n for n, _ in items}
+            listed[office] = posted, {n for n, _ in items}
         if undated and no not in rules and posted >= (today - timedelta(days=60)).isoformat():
             check.append(f"점심 시행일을 못 읽음(바로 시행으로 표시됨): {title} {url}")
+    fixes = build.read_json(build.HERE / "offices_fix.json", {})
+    for rule in fixes.get("훈령", []):
+        check += add_rule(lunch, rule)
+        listed[rule["청"]] = rule["공고일"], {key(n) for n in rule["점심"]}
     for name, v in lunch.items():
         posted, names = listed.get(v["청"], ("", set()))
         if (v.get("시범") or v.get("예고")) and v["공고일"] < posted and name not in names:
             check.append(f"새 훈령 목록에 없는 시범·예고(운영 여부 확인): {name} {v['원문']}")
     since = (today - timedelta(days=400)).isoformat()
-    fixes = build.read_json(build.HERE / "offices_fix.json", {})
     by_hand = {f["추가"]["원문"] for f in fixes.get("소식", []) if "추가" in f}
     for no, posted, title in titles(EVENT_WORDS, since):
         if SKIP.search(title) or not EVENT_TITLE.search(build.label(title)):
@@ -597,7 +620,7 @@ def gather(today):
                 continue
             if item["종류"] == "명칭 변경" and "새이름" not in item:
                 check.append(f"명칭 변경 새 이름 못 읽음({item['이름']}): {title} {url}")
-            item |= {"청": office_of(title), "공고일": posted, "원문": url}
+            item |= {"청": office_of(title, text), "공고일": posted, "원문": url}
             if "정정" in title:
                 for old in corrected(events, item):
                     del events[old]
@@ -622,6 +645,8 @@ def test():
     assert carried([head, [["a", "b"]]])[1] == [["a", "b"]]  # 칸 수가 다르면 붙이지 않는다
     assert missed("12:00~13:00\n" * 20, 5) == 20 and not missed("12:00~13:00\n" * 20, 18)
     assert key("포천관인\n우편출장소 (포천)") == "포천관인" and office_of("경인지방우정청 고시 제2026-29호(우체국 폐국)") == "경인청"
+    assert office_of("점심시간 휴무 고시", "◉ 서울지방우정청 고시 제2026 - 15호\n서울지방우정청장") == "서울청"
+    assert office_of("고시", "서울지방우정청장 경인지방우정청장") == "" and office_of("고시", "전남지방우정청 관내") == ""
     assert corrected({("통일동산", "개국"): {"이름": "통일동산", "종류": "개국", "날짜": "d", "청": "경인청"}},
                      {"이름": "파주통일동산", "종류": "개국", "날짜": "d", "청": "경인청"}) == [("통일동산", "개국")]
     a = {"이름": "통일동산", "급": "6급", "주소": "법흥로13", "종류": "폐국", "날짜": "2026-10-06", "원문": "u"}
@@ -633,6 +658,12 @@ def test():
     rows = [["총괄국", "대상국", "관서급", "폐국일"], ["파주", "통일동산\n우체국", "6급", "x"]]
     assert ranks(rows) == {"통일동산": "6급", "파주": "총괄국"} and merge({"파주": "총괄국"}, {"파주": "6급", "가": "별정국"}) == {"파주": "총괄국", "가": "별정국"}
     assert ranks([["총괄국", "취급국명", "휴무시간"], ["서대문", "경찰청", "12:00~13:00"]]) == {"경찰청": "취급국", "서대문": "총괄국"}
+    listed = build.read_json(build.HERE / "offices_list.json", {})["곳"]
+    assert not {"인천 중구", "인천 동구"} & set(listed) and "국제우편물류센터" in listed["인천 영종구"]
+    got = {"가": {"시간": "1", "공고일": "2024-01-01", "청": "전북청"}, "나": {"시간": "1", "공고일": "2026-08-01", "청": "전북청"},
+           "다": {"시간": "1", "공고일": "2024-01-01", "청": "경인청"}}
+    warned = add_rule(got, {"청": "전북청", "공고일": "2026-07-01", "원문": "u", "점심": {"가우체국": "2", "나": "2", "다": "2", "라(취)": "2"}})
+    assert [got[k]["시간"] for k in "가나다라"] == ["2", "1", "1", "2"] and len(warned) == 1
     assert province("전남광주통합특별시") == "전남광주" and province("충청북도") == "충북" and province("강원특별자치도") == "강원"
     assert key("정읍우체국옹동") == "정읍옹동" and key("포천관인우편") == "포천관인"
     assert key("파주통일동산\n우편취급국") == "파주통일동산" and key("서울중계동\n(서울노원)") == "서울중계동" and key("광주운림 (취)") == "광주운림"

@@ -428,7 +428,7 @@ def write_page(strict=True):
     grade |= found.get("grades", {})
     grade |= {k: v for k, v in listed.items() if v == "총괄국"}
     data["offices"] = {"geo": spots["곳"], "events": found["events"], "grade": grade,
-                       "lunch": {k: [v["시간"], v["원문"].rsplit("/", 1)[-1][:-3], v.get("시범", False), v.get("청", ""),
+                       "lunch": {k: [v["시간"], v["원문"] if "law.go.kr" in v["원문"] else v["원문"].rsplit("/", 1)[-1][:-3], v.get("시범", False), v.get("청", ""),
                   v.get("시행일", ""), v.get("이전"), v.get("예고", False)] for k, v in found["lunch"].items()}}
     for r in data.get("marks", []) + data["postmarks"]:
         r["지역"] = region(r["사용관서"], r["이름"])
