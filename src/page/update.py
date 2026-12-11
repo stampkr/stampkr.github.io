@@ -87,6 +87,8 @@ def release(message):
     if run("git", "status", "--porcelain", "--", *files, cwd=SITE):
         run("git", "commit", "-m", message, cwd=SITE)
     run("git", "push", "origin", "main", cwd=SITE)
+    if run("git", "remote").strip():  # 비공개 백업 저장소(stamp-source)에 원본 이력도 올린다
+        run("git", "push", "-q", "origin", "HEAD")
     built = (SITE / "index.html").read_text(encoding="utf-8")
     for _ in range(30):  # Pages 반영은 보통 1~2분
         time.sleep(10)
