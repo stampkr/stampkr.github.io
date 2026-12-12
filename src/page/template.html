@@ -15,11 +15,11 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="color-scheme" content="light dark">
 <style>
-:root { --green: #03c75a; --deep: #007a43; --on: #fff; --ink: #1e1e23; --sub: #606772; --line: #e6e8eb; --bg: #f4f5f7; --card: #fff;
-  --soft: #e6f8ee; --gray: #eef0f2; --red: #d92d20; --amber: #fff1c7; --amberInk: #6f4400; }
+:root { color-scheme: light dark; --deep: #007a43; --on: #fff; --ink: #1e1e23; --sub: #606772; --line: #e6e8eb; --bg: #f4f5f7; --card: #fff;
+  --soft: #e6f8ee; --gray: #eef0f2; --red: #d92d20; --redInk: #d92d20; --amber: #fff1c7; --amberInk: #6f4400; }
 @media (prefers-color-scheme: dark) {
   :root { --deep: #35d07f; --on: #08130d; --ink: #f1f2f4; --sub: #a4abb5; --line: #2e3238; --bg: #101214; --card: #1a1d21;
-    --soft: #153524; --gray: #2a2e34; --red: #c93428; --amber: #4a3a0c; --amberInk: #ffdf8a; }
+    --soft: #153524; --gray: #2a2e34; --red: #c93428; --redInk: #ff6b60; --amber: #4a3a0c; --amberInk: #ffdf8a; }
 }
 * { box-sizing: border-box; }
 body { margin: 0; padding-bottom: calc(76px + env(safe-area-inset-bottom)); font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
@@ -48,12 +48,12 @@ h1 a { display: inline-grid; place-items: center; width: 44px; height: 44px; bor
 .plan .info a { margin-right: 14px; color: var(--deep); font-weight: 700; }
 .plan .info h4 { margin: 0 0 4px; font-size: 14px; }
 .hint.rest { padding: 10px 14px; border-radius: 12px; background: #fff3e0; color: #7a3d00; font-weight: 800; }
-.btn.danger { color: var(--red); border-color: var(--red); }
+.btn.danger { color: var(--redInk); border-color: var(--redInk); }
 #wipeBox { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--line); }
 #wipeBox > summary { min-height: 44px; display: flex; align-items: center; color: var(--sub); font-weight: 800; cursor: pointer; }
 #officeHits > div { padding: 10px 14px; } #officeHits p { margin: 2px 0 4px; } #officeHits a { display: inline-block; min-height: 44px; margin-right: 14px; padding: 11px 0; color: var(--deep); font-weight: 800; }
-form { flex: 1; min-width: 0; margin: 0; }
-#q { width: 100%; min-height: 44px; padding: 0 36px 0 16px; font-size: 16px; border: 2px solid var(--green); border-radius: 22px; background: var(--card); }
+search { flex: 1; min-width: 0; } form { margin: 0; }
+#q { width: 100%; min-height: 44px; padding: 0 36px 0 16px; font-size: 16px; border: 2px solid var(--deep); border-radius: 22px; background: var(--card); }
 #openSheet { flex: none; min-width: 58px; min-height: 44px; border: 1px solid var(--line); border-radius: 22px; background: var(--card); font-size: 14px; font-weight: 800; }
 #openMenu { flex: none; min-width: 44px; min-height: 44px; border: 1px solid var(--line); border-radius: 22px; background: var(--card); font-size: 18px; font-weight: 900; }
 #openSheet.on { background: var(--deep); border-color: var(--deep); color: var(--on); }
@@ -146,7 +146,12 @@ nav a[aria-current] { color: var(--deep); }
 nav svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 #top { position: fixed; right: 12px; bottom: calc(70px + env(safe-area-inset-bottom)); z-index: 6; width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 22px; background: var(--card); box-shadow: 0 2px 8px rgba(0, 0, 0, .15); font-size: 18px; }
 dialog { width: 100%; max-width: 720px; max-height: 88vh; margin: auto auto 0; padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); border: 0; border-radius: 20px 20px 0 0; background: var(--card); color: var(--ink); }
-dialog::backdrop { background: rgba(0, 0, 0, .45); }
+dialog:modal { overscroll-behavior: contain; }
+dialog::backdrop { background: rgba(0, 0, 0, .45); overflow: hidden; overscroll-behavior: contain; }
+@media (prefers-reduced-motion: no-preference) {
+  dialog[open] { transition: opacity .2s ease-out, transform .2s ease-out; }
+  @starting-style { dialog[open] { opacity: 0; transform: translateY(24px); } }
+}
 dialog h2 { align-items: center; margin-top: 0; }
 #close, #closeMenu { margin-left: auto; min-width: 44px; min-height: 44px; border: 0; background: none; font-size: 20px; }
 .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -159,14 +164,19 @@ html { scroll-padding: 64px 0 80px; }
 #q::placeholder { color: var(--sub); font-size: 14px; letter-spacing: -.02em; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 [hidden] { display: none !important; }
+h2, h3 { text-wrap: balance; }
+p, li, dd, .title, .meta { text-wrap: pretty; }
+.when { font-variant-numeric: tabular-nums; }
+/* 윈도우 고대비 화면에서는 배경색이 사라져, 고른 것을 테두리로 알린다 */
+@media (forced-colors: active) { [aria-pressed="true"], nav a[aria-current] { outline: 3px solid Highlight; outline-offset: -3px; } }
 </style>
 </head>
 <body>
 <header><div class="wrap">
 <h1><a id="toHome" href="#all" aria-label="홈으로">우</a>우표 안내</h1>
-<form id="bar" role="search"><input id="q" type="search" enterkeyhint="search" aria-label="우표·발행계획·날짜도장·우체국 통합 검색" placeholder="우표·도장·우체국 검색" autocomplete="off"></form>
-<button type="button" id="openSheet">조건</button>
-<button type="button" id="openMenu" aria-label="더 보기 메뉴">⋯</button>
+<search><form id="bar"><input id="q" type="search" aria-label="우표·발행계획·날짜도장·우체국 통합 검색" placeholder="우표·도장·우체국 검색"></form></search>
+<button type="button" id="openSheet" commandfor="sheet" command="show-modal">조건</button>
+<button type="button" id="openMenu" commandfor="menu" command="show-modal" aria-label="더 보기 메뉴">⋯</button>
 </div></header>
 
 <main class="wrap">
@@ -365,8 +375,8 @@ html { scroll-padding: 64px 0 80px; }
 <a href="#marks"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M3.5 9h17M3.5 15h17"/></svg>날짜도장</a>
 </nav>
 
-<dialog id="menu" aria-labelledby="menuTitle">
-<h2><span id="menuTitle">더 보기</span> <button type="button" id="closeMenu" aria-label="닫기">✕</button></h2>
+<dialog id="menu" aria-labelledby="menuTitle" closedby="any">
+<h2><span id="menuTitle">더 보기</span> <button type="button" id="closeMenu" commandfor="menu" command="close" aria-label="닫기">✕</button></h2>
 <div class="menu">
 <a href="#my">내 수집 · 정복 지도 · 백업</a>
 <a href="#here">지금 여기 도장 · 방문 알림</a>
@@ -377,13 +387,13 @@ html { scroll-padding: 64px 0 80px; }
 </div>
 </dialog>
 
-<dialog id="sheet" aria-labelledby="sheetTitle">
-<h2><span id="sheetTitle">상세 조건</span> <button type="button" id="close" aria-label="닫기">✕</button></h2>
+<dialog id="sheet" aria-labelledby="sheetTitle" closedby="any">
+<h2><span id="sheetTitle">상세 조건</span> <button type="button" id="close" commandfor="sheet" command="close" aria-label="닫기">✕</button></h2>
 <div class="fields">
 <div class="wide"><label for="designer">디자이너·원화작가</label><input id="designer" type="search"></div>
 <div class="wide"><label for="design">디자인 내용</label><input id="design" type="search"></div>
 <div><label for="from">연도부터</label><input id="from" type="number" inputmode="numeric" min="1884" max="2100"></div>
-<div><label for="to">연도 까지</label><input id="to" type="number" inputmode="numeric" min="1884" max="2100"></div>
+<div><label for="to">연도까지</label><input id="to" type="number" inputmode="numeric" min="1884" max="2100"></div>
 <p class="hint wide">조건은 모두 만족해야 합니다. 한 칸에서 쉼표는 '또는', 띄어쓰기는 '그리고'입니다.</p>
 </div>
 <button class="btn main" id="apply" type="button"></button>
@@ -923,6 +933,11 @@ for (const input of document.querySelectorAll('input[type="search"]')) {
   wrap.className = "clearable";
   input.replaceWith(wrap);
   input.placeholder ||= " ";
+  // 이름·지역을 적는 칸이라 자동 수정·맞춤법 표시를 끄고, 자판의 '검색'을 누르면 자판을 내린다
+  input.autocomplete = "off"; input.spellcheck = false; input.enterKeyHint = "search";
+  input.setAttribute("autocorrect", "off");
+  // 위 검색칸(q)은 폼 제출이 자판을 내리고 맨 위로 간다. 여기서 먼저 내리면 제출이 안 된다
+  if (input.id !== "q") input.addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing) input.blur(); });
   wrap.append(input);
   const x = add(wrap, "button", "✕", "clear");
   x.type = "button";
@@ -942,14 +957,20 @@ for (const id of IDS) $(id).addEventListener("input", () => {
 $("lunchQ").addEventListener("input", () => { if (view() === "office") { lent = true; $("q").value = $("lunchQ").value; } });  // 아래 칸을 고치면 위 칸도 같게
 $("bar").addEventListener("submit", e => { e.preventDefault(); document.activeElement.blur(); if (view() !== "office") scrollTo(0, 0); });
 $("officeMore").addEventListener("click", () => { carry = true; location.hash = "office"; });
-$("openSheet").addEventListener("click", () => $("sheet").showModal());
+// 창 여닫기는 HTML의 command 속성이 한다. 아래 둘은 지원하지 않는 브라우저(예: iOS 26.2 전 사파리)용
+if (!("commandForElement" in HTMLButtonElement.prototype)) for (const b of document.querySelectorAll("button[commandfor]"))
+  b.addEventListener("click", () => $(b.getAttribute("commandfor"))[b.getAttribute("command") === "close" ? "close" : "showModal"]());
+if (window.HTMLDialogElement && !("closedBy" in HTMLDialogElement.prototype)) for (const d of document.querySelectorAll("dialog[closedby]")) {
+  let pressed = false;  // 창 밖에서 누르기 시작했을 때만 닫는다(안에서 끌다 놓는 것은 제외)
+  const outside = e => { const r = d.getBoundingClientRect(); return e.target === d && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom); };
+  d.addEventListener("pointerdown", e => { pressed = outside(e); });
+  d.addEventListener("click", e => { if (pressed && outside(e)) d.close(); pressed = false; });
+}
 $("apply").addEventListener("click", () => { $("sheet").close(); scrollTo(0, 0); });
-$("sheet").addEventListener("click", e => { if (e.target === $("sheet") && e.clientY < $("sheet").getBoundingClientRect().top) $("sheet").close(); });
 $("reset").addEventListener("click", () => { for (const id of IDS) $(id).value = ""; picked = markYear = 0; area = ""; $("markArea").value = ""; $("markYear").value = 0; again(); });
 $("more").addEventListener("click", () => { shown += 40; show(); });
 $("morePast").addEventListener("click", () => { shownPast += 40; show(); });
 $("moreAlways").addEventListener("click", () => { shownAlways += 40; show(); });
-$("close").addEventListener("click", () => $("sheet").close());
 $("clearPicks").addEventListener("click", () => { area = ""; markYear = 0; $("markArea").value = ""; $("markYear").value = 0; again(); });
 function options(id, list, pick) {
   $(id).replaceChildren(...list.map(([value, text]) => new Option(text, value)));
@@ -960,7 +981,7 @@ options("searchYear", [[0, "발행연도 전체"], ...stampYears.map(y => [y, y 
 options("markYear", [[0, "연도 전체"], ...markYears.map(y => [y, y + "년"])], v => { markYear = Number(v); });
 options("markArea", [["", "지역 전체"], ...["전국", "서울", "부산", "대구", "인천", "광주", "대전", "울산", "세종", "경기", "강원", "충북", "충남", "전북", "전남", "경북", "경남", "제주", "해외"].map(a => [a, ["전국", "해외"].includes(a) ? a : a + "(+전국)"]), ["미확인", "지역 미확인"]], v => { area = v; });
 $("titles").addEventListener("click", () => { withTitles = !withTitles; again(); });
-$("top").addEventListener("click", () => scrollTo({ top: 0, behavior: "smooth" }));
+$("top").addEventListener("click", () => scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }));
 let current = view();
 history.scrollRestoration = "manual";
 addEventListener("scroll", () => { $("top").hidden = scrollY < 600; if (view() === current) scrolled[current] = scrollY; }, { passive: true });
@@ -1611,9 +1632,7 @@ for (const [value, text] of SIZES) {
 let size = "1";
 try { size = localStorage.getItem("size") || "1"; } catch {}
 resize(SIZES.some(([v]) => v === size) ? size : "1");
-$("openMenu").addEventListener("click", () => $("menu").showModal());
-$("closeMenu").addEventListener("click", () => $("menu").close());
-$("menu").addEventListener("click", e => { if (e.target.closest("a") || (e.target === $("menu") && e.clientY < $("menu").getBoundingClientRect().top)) $("menu").close(); });
+$("menu").addEventListener("click", e => { if (e.target.closest("a")) $("menu").close(); });
 home();
 show();
 document.addEventListener("visibilitychange", () => {

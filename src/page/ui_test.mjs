@@ -44,6 +44,7 @@ async function connectWebKit() {
     if (method === "Page.addScriptToEvaluateOnNewDocument") await p.addInitScript(a.source);
     if (method === "Page.navigate") await p.goto(a.url);
     if (method === "Input.dispatchMouseEvent") { await p.mouse.move(a.x, a.y); await p.mouse[a.type === "mousePressed" ? "down" : "up"](); }
+    if (method === "Input.dispatchKeyEvent" && a.type === "keyDown") await p.keyboard.press(a.key);
     if (method === "Browser.close") await browser.close();
   };
   ws = { readyState: 1 };  // 끝낼 때 Browser.close를 보내게 한다
@@ -207,6 +208,26 @@ async function run() {
   await send("Input.dispatchMouseEvent", { type: "mousePressed", x: 100, y: 20, button: "left", clickCount: 1 });
   await send("Input.dispatchMouseEvent", { type: "mouseReleased", x: 100, y: 20, button: "left", clickCount: 1 });
   check("바깥 눌러 닫기", await js(`document.getElementById("sheet").open`), false);
+  await click("#openSheet");
+  await click("#sheetTitle");  // 창 안을 누르면 닫히지 않는다
+  check("창 안 눌러도 열림 유지", await js(`document.getElementById("sheet").open`), true);
+  await click("#close");
+  await click("#openMenu");
+  await click("#closeMenu");
+  check("메뉴 ✕", await js(`document.getElementById("menu").open`), false);
+  await click("#openMenu"); await sleep(250);
+  await send("Input.dispatchMouseEvent", { type: "mousePressed", x: 100, y: 20, button: "left", clickCount: 1 });
+  await send("Input.dispatchMouseEvent", { type: "mouseReleased", x: 100, y: 20, button: "left", clickCount: 1 });
+  check("메뉴 바깥 눌러 닫기", await js(`document.getElementById("menu").open`), false);
+  check("검색칸 자동 수정 끔·자판 '검색'", await js(`[...document.querySelectorAll('input[type="search"]')].every(i => i.getAttribute("autocorrect") === "off" && i.enterKeyHint === "search" && !i.spellcheck)`), true);
+  check("Enter로 자판 내리기", await js(`{ const i = document.getElementById("lunchQ"); const s = i.closest("section"); const was = s.hidden; s.hidden = false; i.focus(); const had = document.activeElement === i; i.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); const left = document.activeElement !== i; s.hidden = was; [had, left] }`), [true, true]);
+
+  // 자판의 '검색'(실제 Enter 입력): 위 검색칸은 자판을 내리고 맨 위로 간다
+  await tab("search");
+  await js(`scrollTo({ top: 900, behavior: "instant" }); document.getElementById("q").focus({ preventScroll: true })`);
+  for (const type of ["keyDown", "keyUp"]) await send("Input.dispatchKeyEvent", { type, key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, text: type === "keyDown" ? "\r" : "" });
+  await sleep(150);
+  check("위 검색칸 Enter: 맨 위로·자판 내림", await js(`[scrollY, document.activeElement.id]`), [0, ""]);
 
   await tab("plan");
   for (let i = 0; i < D.planYears.length; i++) {
