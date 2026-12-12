@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>우표 안내 (비공식)</title>
-<meta name="claude:search" content="우정사업본부 공고를 정리한 비공식 우표 안내 화면. 이달의 우표, 과거 우표 검색, 연간 발행계획, 우편날짜도장 공고를 하단 탭으로 보고 이름·디자이너·연도로 찾는다. 초록 강조색의 모바일 목록 화면.">
+<meta name="claude:search" content="우정사업본부 공고를 정리한 비공식 우표 안내 화면. 이달의 우표, 과거검색, 발행계획, 우편날짜도장 공고를 하단 탭으로 보고 이름·디자이너·연도로 찾는다. 초록 강조색의 모바일 목록 화면.">
 <meta name="apple-mobile-web-app-title" content="우표 안내">
 <meta name="theme-color" content="#007a43">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -38,7 +38,7 @@ h1 a { display: inline-grid; place-items: center; width: 44px; height: 44px; bor
 #eventKind { flex-wrap: wrap; margin-top: 8px; padding-bottom: 0; }
 .clearable { position: relative; display: block; }
 .clearable > input { padding-right: 36px; }
-.clear { position: absolute; top: 50%; right: 0; width: 40px; height: 40px; margin-top: -20px; padding: 0; border: 0; background: radial-gradient(circle, var(--line) 0 11px, transparent 12px); color: var(--sub); font-size: 13px; line-height: 1; }
+.clear { position: absolute; top: 50%; right: 0; width: 44px; height: 44px; margin-top: -22px; padding: 0; border: 0; background: radial-gradient(circle, var(--line) 0 11px, transparent 12px); color: var(--sub); font-size: 13px; line-height: 1; }
 .clearable > input:placeholder-shown + .clear { display: none; }
 .clearable > input::-webkit-search-cancel-button { -webkit-appearance: none; display: none; }
 .itemname { padding: 10px 0; border: 0; background: none; font: inherit; font-weight: 800; text-align: left; color: var(--ink); text-decoration: underline dotted; text-underline-offset: 4px; }
@@ -47,6 +47,7 @@ h1 a { display: inline-grid; place-items: center; width: 44px; height: 44px; bor
 .plan .info { margin: 6px 0 4px; padding: 8px 12px; background: var(--bg); border-radius: 10px; }
 .plan .info a { margin-right: 14px; color: var(--deep); font-weight: 700; }
 .plan .info h4 { margin: 0 0 4px; font-size: 14px; }
+.hint.rest { padding: 10px 14px; border-radius: 12px; background: #fff3e0; color: #7a3d00; font-weight: 800; }
 .btn.danger { color: var(--red); border-color: var(--red); }
 #wipeBox { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--line); }
 #wipeBox > summary { min-height: 44px; display: flex; align-items: center; color: var(--sub); font-weight: 800; cursor: pointer; }
@@ -174,7 +175,7 @@ html { scroll-padding: 64px 0 80px; }
 <p class="sr" role="status" id="status"></p>
 <div class="chips" id="found" role="group" aria-label="검색 결과 분류" hidden></div>
 <div class="chips" id="markTabs" role="group" aria-label="날짜도장 구분" hidden></div>
-<div class="picks" id="markPicks" hidden><select id="markArea" aria-label="지역"></select><select id="markYear" aria-label="시작연도"></select><button type="button" id="clearPicks" hidden>해제</button></div>
+<div class="picks" id="markPicks" hidden><select id="markArea" aria-label="지역"></select><select id="markYear" aria-label="시작연도"></select><button type="button" id="clearPicks" hidden>조건 해제</button></div>
 
 <section data-view="offices" id="s-offices">
 <h2>우체국 <b></b></h2>
@@ -183,9 +184,9 @@ html { scroll-padding: 64px 0 80px; }
 </section>
 
 <div id="s-home">
-<h2 id="dueTitle">곧 마감하는 날짜도장 <a href="#marks">전체 ›</a></h2>
+<h2 id="dueTitle">곧 마감하는 날짜도장 <a href="#marks">전체 보기 ›</a></h2>
 <div class="list" id="due"></div>
-<h2 id="monthTitle">이달의 우표 <a href="#month">전체 ›</a></h2>
+<h2 id="monthTitle">이달의 우표 <a href="#month">전체 보기 ›</a></h2>
 <div class="list" id="homeStamps"></div>
 <h2>바로 가기</h2>
 <div class="list" id="homeLinks"></div>
@@ -193,7 +194,7 @@ html { scroll-padding: 64px 0 80px; }
 
 <section data-view="go" id="s-go">
 <h2>갈 날 <b></b></h2>
-<p class="hint">우표 발행일과 날짜도장 첫날·마지막 날을 날짜순으로 모았습니다. 개국·폐국하는 우체국도 함께 나옵니다. 공고가 난 것만 나옵니다.</p>
+<p class="hint">발행일, 날짜도장 첫날·마지막 날, 개국·폐국을 날짜순으로 모았습니다. 공고가 난 것만 나옵니다.</p>
 <div class="list"></div>
 <p class="hint empty" hidden>앞으로 정해진 날이 없습니다.</p>
 </section>
@@ -201,38 +202,38 @@ html { scroll-padding: 64px 0 80px; }
 <section data-view="month" id="s-month">
 <h2>이달의 우표 <b></b></h2>
 <div class="list"></div>
-<p class="hint empty" hidden>해당하는 우표가 없습니다.</p>
+<p class="hint empty" hidden>우표가 없습니다. 조건을 줄여 보세요.</p>
 <p class="hint" id="since"></p>
 </section>
 
 <section data-view="search" id="s-search">
-<h2>과거 우표 검색 <b></b></h2>
+<h2>과거검색 <b></b></h2>
 <div class="picks"><select id="searchYear" aria-label="발행연도"></select></div>
 <div class="list"></div>
-<p class="hint empty" hidden>일치하는 우표가 없습니다. 조건을 줄여 보세요.</p>
+<p class="hint empty" hidden>우표가 없습니다. 조건을 줄여 보세요. 2004년 이전 우표는 <a href="https://stamp.epost.go.kr/sp2/sc/spsc0242.jsp?selKeyword=" target="_blank" rel="noopener">한국우표포털</a>에서 찾으세요.</p>
 <button class="btn" id="more" type="button">더 보기</button>
 <button class="btn" id="titles" type="button" aria-pressed="false"></button>
-<p class="hint">2006·2007년은 게시판에 발행공고가 없어 빠져 있습니다.</p>
+<p class="hint">2006·2007년은 게시판에 발행공고가 없어 빠져 있습니다. 2004년 이전 우표는 <a href="https://stamp.epost.go.kr/sp2/sc/spsc0242.jsp?selKeyword=" target="_blank" rel="noopener">한국우표포털</a>에서 찾으세요.</p>
 </section>
 
 <section data-view="plan" id="s-plan">
-<h2>연간 발행계획 <b></b></h2>
+<h2>발행계획 <b></b></h2>
 <div class="chips" id="years" role="group" aria-label="계획 연도"></div>
 <div class="list"></div>
-<p class="hint empty" hidden>해당하는 발행계획이 없습니다.</p>
+<p class="hint empty" hidden>발행계획이 없습니다. 조건을 줄여 보세요.</p>
 </section>
 
 <section data-view="marks" id="s-marks">
 <h2>지금 쓰는·곧 쓰는 날짜도장 <b></b></h2>
 <div class="list"></div>
-<p class="hint empty" hidden>해당하는 날짜도장이 없습니다.</p>
+<p class="hint empty" hidden>날짜도장이 없습니다. 조건을 줄여 보세요.</p>
 </section>
 
 <section data-view="marks" id="s-always">
 <h2>상시 날짜도장 <b></b></h2>
 <p class="hint">종료일 없이 공고한 도장입니다. 그 뒤 바뀌었거나 없어졌을 수 있습니다.</p>
 <div class="list"></div>
-<p class="hint empty" hidden>일치하는 상시 도장이 없습니다.</p>
+<p class="hint empty" hidden>상시 날짜도장이 없습니다. 조건을 줄여 보세요.</p>
 <button class="btn" id="moreAlways" type="button">더 보기</button>
 </section>
 
@@ -240,7 +241,7 @@ html { scroll-padding: 64px 0 80px; }
 <h2>지난 날짜도장 <b></b></h2>
 <p class="hint">2016~2018년 도장은 PDF 공고라 대부분 빠져 있습니다.</p>
 <div class="list"></div>
-<p class="hint empty" hidden>일치하는 지난 날짜도장이 없습니다.</p>
+<p class="hint empty" hidden>지난 날짜도장이 없습니다. 조건을 줄여 보세요.</p>
 <button class="btn" id="morePast" type="button">더 보기</button>
 </section>
 
@@ -253,7 +254,7 @@ html { scroll-padding: 64px 0 80px; }
 <div class="pick" id="mapPath"></div>
 <p class="near" id="mapSum" role="status"></p>
 <div class="tiles" id="mapTiles"></div>
-<p class="hint" id="mapHint" hidden>이름을 누르면 '다녀옴(날짜 모름)'으로 표시하고, 다시 누르면 취소합니다. 날짜가 붙은 곳은 '지난 방문 추가'에서 바꿉니다.</p>
+<p class="hint" id="mapHint" hidden>이름을 누르면 '다녀옴(날짜 모름)', 다시 누르면 취소입니다. 날짜를 남긴 곳은 '지난 방문 추가'에서 바꿉니다.</p>
 <ul id="mapList"></ul>
 <div class="pick" id="mapPick"></div>
 <details id="mapRest"><summary class="btn">안 다녀온 곳 지도·점심 보기</summary><p class="hint">점심 표시가 없어도 점심에 쉴 수 있습니다.</p><ul id="restList"></ul></details>
@@ -282,14 +283,14 @@ html { scroll-padding: 64px 0 80px; }
 </div>
 <div class="card">
 <h3>기록 백업·불러오기</h3>
-<p class="hint">보유 체크와 방문 기록은 이 기기에만 있습니다. 백업 글을 카톡 '나와의 채팅'이나 메모에 보관하세요. 아이폰은 사파리와 홈 화면 앱의 기록이 따로일 수 있으니, 옮길 때는 백업 글로 불러오세요.</p>
-<button type="button" class="btn" id="backup">백업 글 만들기(복사)</button>
+<p class="hint">기록은 이 기기에만 저장됩니다. 백업 글을 카톡 '나와의 채팅'이나 메모에 보관하세요. 아이폰은 사파리와 홈 화면 앱의 기록이 따로입니다. 옮길 때는 백업 글로 불러오세요.</p>
+<button type="button" class="btn" id="backup">백업 글 복사</button>
 <textarea id="backupText" rows="4" aria-label="백업 글" placeholder="불러올 때는 백업 글을 여기에 붙여 넣으세요"></textarea>
 <button type="button" class="btn" id="restore">붙여 넣은 글 불러오기</button>
 <p class="hint" id="backupNote" role="status"></p>
-<details id="wipeBox"><summary>내 기록 모두 지우기</summary>
+<details id="wipeBox"><summary>내 기록 모두 삭제</summary>
 <p class="hint" id="wipeHint"></p>
-<button type="button" class="btn danger" id="wipe">모두 지우기</button>
+<button type="button" class="btn danger" id="wipe">모두 삭제</button>
 <p class="hint" id="wipeNote" role="status"></p></details>
 </div>
 <h2 id="myListTitle" hidden>가진 도장</h2>
@@ -298,10 +299,13 @@ html { scroll-padding: 64px 0 80px; }
 
 <section data-view="here" id="s-here" class="extra">
 <h2>지금 여기 도장</h2>
+<p class="hint rest" id="restNote" role="status" hidden></p>
 <div class="card">
 <button type="button" class="btn main" id="locate">내 위치로 가까운 우체국 찾기</button>
 <button type="button" class="btn" id="watch" aria-pressed="false">방문 알림 켜기 (화면을 켜 둔 동안)</button>
-<p class="hint">위치는 이 기기 안에서 거리 계산에만 쓰고 저장하거나 보내지 않습니다. 지도 위치가 확인된 우체국만 나오며 틀릴 수 있습니다. 등급은 공고에서 확인된 곳만 표시합니다. 도장 비치 여부와 날짜는 원문과 창구에서 확인하세요. '틀린 정보 알리기'를 누르면 그 우체국 이름이 구글 설문 주소에 담깁니다. 아이폰에서는 알림음·진동 없이 이 화면의 글로만 알려 드릴 수 있습니다.</p>
+<p class="hint">위치는 이 기기 안에서 거리 계산에만 쓰고 저장하거나 보내지 않습니다.</p>
+<p class="hint">지도 위치가 확인된 우체국만 나오며 틀릴 수 있습니다. 등급은 공고에서 확인된 곳만 표시합니다. 도장 비치 여부와 날짜는 원문과 창구에서 확인하세요. '틀린 정보 알리기'를 누르면 그 우체국 이름이 구글 설문 주소에 담깁니다.</p>
+<p class="hint">아이폰에서는 알림음·진동 없이 이 화면의 글로만 알려 드릴 수 있습니다.</p>
 <p class="near" id="hereNote" role="status"></p>
 </div>
 <div class="chips" id="grades" role="group" aria-label="우체국 등급" hidden></div>
@@ -318,6 +322,10 @@ html { scroll-padding: 64px 0 80px; }
 <div class="card"><h3>점심시간 휴무 찾기 <span id="lunchCount"></span></h3>
 <input id="lunchQ" type="search" aria-label="우체국 이름 또는 지역" placeholder="이름 또는 시·군·구 (예: 파주시)">
 <ul id="lunchList"></ul></div>
+<div class="card" id="msCard" hidden><h3>나만의 우표 판매 공지 <span id="msCount"></span></h3>
+<p class="hint" id="msNote"></p>
+<input id="msQ" type="search" aria-label="나만의 우표 공지 검색" placeholder="우체국·지역·우표명 (예: 천안)">
+<ul id="msList"></ul></div>
 <div class="card"><h3>개국·폐국·이전 찾기</h3>
 <input id="eventQ" type="search" aria-label="개국·폐국·이전 검색" placeholder="이름·지역·종류 (예: 파주, 폐국)">
 <div class="chips" id="eventKind"></div>
@@ -343,13 +351,13 @@ html { scroll-padding: 64px 0 80px; }
 <details class="notes" id="check" data-view="month" hidden><summary></summary><ul></ul></details>
 <footer><strong>비공식 화면입니다.</strong> 우정사업본부와 무관한 개인이 공개 공고를 자동으로 정리해 틀리거나 빠질 수 있으니 원문을 확인하세요. <span id="built"></span><br>
 출처: <a href="https://www.koreapost.go.kr/user/bbs/kpost/96/280/bbsDataList.do?pSiteIdx=155" target="_blank" rel="noopener">우표발행공고</a> · <a href="https://www.koreapost.go.kr/user/bbs/kpost/97/281/bbsDataList.do?pSiteIdx=155" target="_blank" rel="noopener">날짜도장사용공고</a> · <a href="https://stamp.epost.go.kr" target="_blank" rel="noopener">한국우표포털</a> · <a href="https://www.law.go.kr" target="_blank" rel="noopener">국가법령정보센터(전북청 점심 훈령)</a><br>
-<a href="https://docs.google.com/forms/d/e/1FAIpQLSd0GozPhQIs2qhMzL83CsLR7qxO1Ahfmlj6ArzFsycKdqWFvA/viewform" target="_blank" rel="noopener">의견 보내기 · 오류 신고 · 삭제 요청 (로그인 없음)</a></footer>
+<a href="https://docs.google.com/forms/d/e/1FAIpQLSd0GozPhQIs2qhMzL83CsLR7qxO1Ahfmlj6ArzFsycKdqWFvA/viewform" target="_blank" rel="noopener">의견 보내기 · 틀린 정보 알리기 · 삭제 요청 (로그인 없음)</a></footer>
 </main>
 
 <button type="button" id="top" aria-label="맨 위로" hidden>↑</button>
 
 <nav aria-label="메뉴">
-<a href="#all"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>전체</a>
+<a href="#all"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>홈</a>
 <a href="#go"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>갈 날</a>
 <a href="#month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5z" stroke-dasharray="2.2 1.8"/><path d="M8 15l3-4 2 2.5 1.5-2L17 15z"/></svg>이달</a>
 <a href="#search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/></svg>과거검색</a>
@@ -362,7 +370,7 @@ html { scroll-padding: 64px 0 80px; }
 <div class="menu">
 <a href="#my">내 수집 · 정복 지도 · 백업</a>
 <a href="#here">지금 여기 도장 · 방문 알림</a>
-<a href="#office">우체국 소식 (점심시간·개국·폐국)</a>
+<a href="#office">우체국 소식 (점심시간·개국·폐국·나만의 우표)</a>
 <div class="size" role="group" aria-label="글자 크기">글자 크기<br></div>
 <a href="#about">이용 안내 · 개인정보 · 만든이</a>
 <a href="https://docs.google.com/forms/d/e/1FAIpQLSd0GozPhQIs2qhMzL83CsLR7qxO1Ahfmlj6ArzFsycKdqWFvA/viewform" target="_blank" rel="noopener">의견 보내기 (로그인 없음)</a>
@@ -374,12 +382,12 @@ html { scroll-padding: 64px 0 80px; }
 <div class="fields">
 <div class="wide"><label for="designer">디자이너·원화작가</label><input id="designer" type="search"></div>
 <div class="wide"><label for="design">디자인 내용</label><input id="design" type="search"></div>
-<div><label for="from">연도 부터</label><input id="from" type="number" inputmode="numeric" min="1884" max="2100"></div>
+<div><label for="from">연도부터</label><input id="from" type="number" inputmode="numeric" min="1884" max="2100"></div>
 <div><label for="to">연도 까지</label><input id="to" type="number" inputmode="numeric" min="1884" max="2100"></div>
 <p class="hint wide">조건은 모두 만족해야 합니다. 한 칸에서 쉼표는 '또는', 띄어쓰기는 '그리고'입니다.</p>
 </div>
 <button class="btn main" id="apply" type="button"></button>
-<button class="btn" id="reset" type="button">조건 모두 지우기</button>
+<button class="btn" id="reset" type="button">조건 모두 해제</button>
 </dialog>
 
 <script type="application/json" id="data">__DATA__</script>
@@ -454,6 +462,19 @@ function row(big, small, tone, title, meta, tag, tagTone) {
 const FORM = "https://docs.google.com/forms/d/e/1FAIpQLSd0GozPhQIs2qhMzL83CsLR7qxO1Ahfmlj6ArzFsycKdqWFvA/viewform";
 // 어느 항목인지 설문에 미리 적어 둔다(번호는 설문 문항 번호)
 const report = (screen, what) => FORM + "?" + new URLSearchParams({ usp: "pp_url", "entry.989476994": "잘못된 정보", "entry.574993868": screen, "entry.279575436": `[${what}] ` });
+// 의견 설문으로 가는 모든 링크: 누를 때 '어느 화면의 어느 자리'인지를 내용 칸에 적어 둔다(설문에는 숨김 칸이 없다)
+const SCREENS = { all: "홈", go: "갈 날", month: "이달", search: "과거검색", plan: "발행계획", marks: "날짜도장", my: "내 수집", here: "지금 여기", office: "우체국 소식", about: "이용 안내" };
+function entryUrl(a) {
+  const spot = a.classList.contains("report") ? "틀린 정보 알리기" : a.closest("#menu") ? "메뉴" : a.closest("#homeLinks") ? "바로 가기" : a.closest("footer") ? "아래 링크" : "본문 링크";
+  const url = new URL(a.dataset.form ||= a.href);  // 원래 주소를 남겨 두 번 눌러도 한 번만 붙인다
+  url.searchParams.set("usp", "pp_url");
+  url.searchParams.set("entry.279575436", `[경로: ${SCREENS[view()]} > ${spot}] ${url.searchParams.get("entry.279575436") || ""}`);
+  return url.href;
+}
+for (const type of ["click", "auxclick", "contextmenu"]) addEventListener(type, e => {
+  const a = e.target.closest && e.target.closest("a[href]");
+  if (a && a.href.startsWith(FORM)) a.href = entryUrl(a);
+}, true);
 function outside(parent, href, text, cls) {
   const a = add(parent, "a", text, cls);
   a.href = href; a.target = "_blank"; a.rel = "noopener";
@@ -500,7 +521,7 @@ function officeList(body, r) {
   const label = () => { const n = placed(store.get(key)).length; head.textContent = `찍는 곳 ${total}곳${n ? ` · 가진 곳 ${n}` : ""}`; };
   label();
   const fill = () => {
-    add(box, "p", few ? "가진 곳을 누르면 표시됩니다(이 기기에만 저장)." : "가진 곳을 누르면 표시됩니다. 이 기기에만 저장되니 홈 화면에 추가해 쓰고, 가끔 아래 글을 복사해 보관하세요.", "hint");
+    add(box, "p", few ? "가진 곳을 누르세요(이 기기에만 저장)." : "가진 곳을 누르세요. 기록은 이 기기에만 저장되니 아래 글을 복사해 보관하세요.", "hint");
     const have = store.get(key);
     for (const [office, names] of Object.entries(groups)) {
       if (office) add(box, "h3", office);
@@ -570,11 +591,11 @@ function officeFacts(box, name, sido) {
   const key = officeKey(name), lunch = OFFICES.lunch[key];
   if (lunch && within(sido, AREAS[lunch[3]])) {
     const p = add(box, "p", `${name} ${lunchText(lunch)} `, "hint");
-    if (lunch[1]) link(p, noticeUrl(lunch[1]), "공고");
+    if (lunch[1]) link(p, noticeUrl(lunch[1]), "공고 원문 보기");
   }
   for (const e of (eventsOf.get(key) || []).filter(e => within(sido, AREAS[e["청"]]))) {
     const p = add(box, "p", `${fullName(e)} ${kindText(e)} ${day(e["날짜"])}${e["마지막영업일"] ? ` · 마지막 영업 ${day(e["마지막영업일"])}` : ""} `, "hint");
-    link(p, e["원문"], "공고");
+    link(p, e["원문"], "공고 원문 보기");
   }
 }
 function stampCard(r) {
@@ -609,7 +630,7 @@ function markCard(r) {
   const [box, body] = row(big, small, tone, clean(r["이름"]),
     r["시작"] ? `${where ? where + " · " : ""}${day(r["시작"])} ~ ${until(r)}` : "원문 확인 · 공고 " + (r["공고일"] || ""), weekend.length && !fair ? "주말 휴무" : "", "warn");
   if (weekend.length) add(body, "p", `${weekend.map(([what, d]) => `${what} ${day(d)}`).join(", ")}은 주말입니다. ${fair ? "우표전시회장 현장에서는 주말·공휴일에도 소인할 수 있습니다." : "주말·공휴일은 우체국이 쉬어 소인할 수 없습니다. 우표전시회장 현장만 예외입니다."}`, "hint");
-  table(body, [["사용기간", r["시작"] && `${day(r["시작"])} ~ ${r["끝"] === FOREVER ? "계속" : day(r["끝"])}`], ...["지역", "구분", "사용관서", "디자이너", "공고번호"].map(k => [k, r[k]])], r["원문"],
+  table(body, [["사용기간", r["시작"] && `${day(r["시작"])} ~ ${r["끝"] === FOREVER ? "계속" : day(r["끝"])}`], ...["지역", "구분", "사용관서", "디자이너", "공고번호"].map(k => [k === "사용관서" ? "사용 우체국" : k, r[k]])], r["원문"],
     ["날짜도장", `${clean(r["이름"])} · ${r["시작"] || r["공고일"]}`]);
   maps(body, r["사용관서"], r["지역"]);
   officeList(body, r);
@@ -629,7 +650,7 @@ function planInfo(plan, i) {
   }
   if (!issued.length) {
     const last = [...plan["이력"]].sort((a, b) => b["공고일"].localeCompare(a["공고일"]))[0];
-    add(box, "p", i["표시"].some(m => m.endsWith("발행")) ? "발행된 우표인데 우표 목록에서 같은 이름을 찾지 못했습니다. 날짜도장·과거 우표 검색에서 찾아 보세요." : "아직 발행공고가 없습니다. 발행공고가 나면 우표 정보가 이 자리에 나옵니다.", "hint");
+    add(box, "p", i["표시"].some(m => m.endsWith("발행")) ? "발행된 우표인데 우표 목록에서 같은 이름을 찾지 못했습니다. 날짜도장·과거검색에서 찾아 보세요." : "아직 발행공고가 없습니다. 발행공고가 나면 우표 정보가 이 자리에 나옵니다.", "hint");
     table(box, [["발행 시기", i["날짜"] ? day(i["날짜"]) : i["월"] ? i["월"] + "월" : "미정"], ["종수", i["종수"]], ["비고", i["비고"]], ["계획 구분", plan["상태"] === "확정" ? "확정 계획" : "확정 전 계획"], ["계획 최종 반영", plan["최종반영"]]], last && last["원문"],
       ["발행계획", `${plan["연도"]}년 ${i["내역"]}`]);
   }
@@ -659,9 +680,9 @@ function planCard([plan, items]) {
     const tags = [...i["표시"]];
     const issued = tags.some(t => t.endsWith("발행"));
     if (sure && i["날짜"]) tags.unshift(utc(i["날짜"]) > today ? "예정" : "발행일 지남");
-    else if (sure && !issued && (plan["연도"] < thisYear || (plan["연도"] === thisYear && i["월"] && i["월"] <= now.getMonth()))) tags.unshift("예정 시기 지남");
+    else if (sure && !issued && (plan["연도"] < thisYear || (plan["연도"] === thisYear && i["월"] && i["월"] <= now.getMonth()))) tags.unshift("시기 지남");
     for (const tag of tags) add(li, "span", tag, "tag " + (tag.endsWith("지남") || tag.endsWith("발행") ? "plain" : tag === "일정 변경" ? "warn" : ""));
-    add(li, "small", [i["발행일"], i["종수"] && i["종수"].replace(/^(\d+)$/, "$1종"), i["비고"]].filter(v => v && v !== "-").join(" · "));
+    add(li, "small", [i["날짜"] ? day(i["날짜"]) : i["발행일"], i["종수"] && i["종수"].replace(/^(\d+)$/, "$1종"), i["비고"]].filter(v => v && v !== "-").join(" · "));
     li.append(info);
   }
   const history = add(box, "details", "", "history");
@@ -788,7 +809,8 @@ function home() {
   const plan = planYears.find(p => p["연도"] === thisYear);
   const left = plan ? plan["항목"].filter(i => i["날짜"] && utc(i["날짜"]) > today).length : 0;
   const links = [["#go", "갈 날 (발행일·도장 첫날·마지막 날)", `${events.length}건`], ["#plan", `${thisYear}년 발행계획`, plan ? left ? `남은 발행 ${left}건` : `계획 ${plan["항목"].length}건` : ""],
-    ["#marks", "날짜도장", `지금·예정 ${marks.length}건 · 상시 ${always.length}건`], ["#search", "과거 우표 검색", stampYears.length ? `${stampYears[stampYears.length - 1]}~${stampYears[0]}년` : ""]];
+    ["#marks", "날짜도장", `지금·예정 ${marks.length}건 · 상시 ${always.length}건`], ["#search", "과거검색", stampYears.length ? `${stampYears[stampYears.length - 1]}~${stampYears[0]}년` : ""],
+    ["#my", "내 수집", "도장 체크 · 방문 기록 · 정복 지도"], ["#here", "지금 여기", "가까운 우체국 · 도장 찾기"], ["#office", "우체국 소식", "점심시간 · 개국·폐국 · 나만의 우표"]];
   $("homeLinks").replaceChildren(...links.map(([href, text, note]) => {
     const a = document.createElement("a");
     a.className = "go"; a.href = href;
@@ -798,12 +820,14 @@ function home() {
     return a;
   }));
   const say = outside($("homeLinks"), FORM, "", "go");
-  add(say, "span", "의견 보내기 · 틀린 곳 알리기");
+  add(say, "span", "의견 보내기 · 틀린 정보 알리기");
   add(say, "small", "로그인 없이 ›");
 }
 function show() {
   wipeReady();  // 화면을 옮기면 지우기 확인을 처음으로
   const v = view(), filtering = IDS.some(id => $(id).value.trim()), brief = v === "all" && !filtering;
+  $("restNote").hidden = !/[토일]/.test(week(todayIso));
+  $("restNote").textContent = `오늘은 ${week(todayIso)}요일이라 우체국이 쉽니다. 소인은 우표전시회장에서만 받습니다. 공휴일도 같습니다.`;
   $("q").placeholder = v === "office" ? "우체국 점심시간" : "우표·도장·우체국 검색";
   $("q").setAttribute("aria-label", v === "office" ? "우체국 이름이나 지역으로 점심시간 찾기" : "우표·발행계획·날짜도장·우체국 통합 검색");
   const inArea = r => !area || (r["지역"] ? r["지역"].split(", ").includes(area) || (r["지역"] === "전국" && !["해외", "미확인"].includes(area)) : area === "미확인");
@@ -821,7 +845,7 @@ function show() {
   fill("plan", planned, planCard, Infinity);
   $("s-plan").querySelector("h2 > b").textContent = filtering ? planned.reduce((n, [, items]) => n + items.length, 0) : "";
   $("years").hidden = filtering;
-  chips("years", planYears.map(p => [p["연도"], p["연도"] + (p["연도"] > thisYear ? "예정" : "")]), year, y => { year = y; show(); });
+  chips("years", planYears.map(p => [p["연도"], p["연도"] + (p["연도"] > thisYear ? " 예정" : "")]), year, y => { year = y; show(); });
 
   const lastsAll = always.filter(r => ok(r, yearOf(r["시작"])));
   const lasts = own ? lastsAll.filter(r => inArea(r) && inYear(r)) : lastsAll;
@@ -885,10 +909,10 @@ function show() {
     marks: found.filter(inArea).length + lastsAll.filter(r => inArea(r) && inYear(r)).length + oldAll.filter(r => inArea(r) && inYear(r)).length };
   // 이번 달 우표는 과거 우표에도 들어 있어 합계에서 두 번 세지 않는다
   const total = DATA.stamps.filter(r => (withTitles || r["발행일"]) && ok(r, yearOf(r["발행일"] || r["공고일"]))).length + count.plan + found.length + lastsAll.length + oldAll.length;
-  $("apply").textContent = `결과 ${v === "all" ? total : count[v] ?? total}건 보기`;
+  $("apply").textContent = `결과 ${v === "all" ? total + offs.length : count[v] ?? total}건 보기`;
   $("found").hidden = !filtering;
-  $("status").textContent = filtering ? `검색 결과 ${v === "all" ? total : count[v] ?? total}건` : "";
-  chips("found", [["all", `전체 ${total}`], ["search", `우표 ${there.search}`], ["marks", `날짜도장 ${there.marks}`], ["plan", `발행계획 ${there.plan}`],
+  $("status").textContent = filtering ? `검색 결과 ${v === "all" ? total + offs.length : count[v] ?? total}건` : "";
+  chips("found", [["all", `전체 ${total + offs.length}`], ["search", `우표 ${there.search}`], ["marks", `날짜도장 ${there.marks}`], ["plan", `발행계획 ${there.plan}`],
     ["month", `이달 ${there.month}`], ...(offs.length ? [["office", `우체국 ${offs.length}`]] : [])], v, k => { carry = k === "office"; location.hash = k; });
   for (const a of document.querySelectorAll("nav a")) a.hash === "#" + v ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current");
   if (v === "my") collection();
@@ -947,7 +971,7 @@ $("toHome").addEventListener("click", e => { e.preventDefault(); for (const id o
 // 이미 고른 탭을 다시 누르면 맨 위로
 for (const a of document.querySelectorAll("nav a")) a.addEventListener("click", () => { if (a.hash === "#" + view()) scrollTo(0, 0); });
 
-$("since").textContent = `${thisYear}년 ${now.getMonth() + 1}월 1일 이후 발행분. 지난 우표는 과거검색에서 보세요.`;
+$("since").textContent = `${thisYear}년 ${now.getMonth() + 1}월 1일 이후 발행한 우표입니다. 지난 우표는 과거검색에서 보세요.`;
 $("built").textContent = DATA.built ? `자료 기준 ${DATA.built}.` : "";
 // 갱신이 손작업이라 오래된 화면은 알려 준다
 const age = DATA.built ? Math.round((today - utc(DATA.built.slice(0, 10))) / DAY) : 0;
@@ -1117,8 +1141,8 @@ function showMap() {
   }
   const outside_ = mapMode === "visit" ? visited().filter(p => !p).length : 0;
   const lost = mapMode === "tour" && mapSido ? all.filter(x => x.sido === mapSido && x.gu === "기타").length : 0;
-  $("mapNote").textContent = (mapMode === "tour" ? "지금 상시 사용 중인 관광도장 기준입니다. 날짜도장 카드의 '찍는 곳'이나 방문 기록에서 도장을 고르면 칠해집니다."
-    : mapMode === "mark" ? "방문 기록에서 받은 도장으로 '일반 일부인'을 고른 우체국을 칠합니다. '지금 여기'나 '지난 방문 추가'에서 남깁니다."
+  $("mapNote").textContent = (mapMode === "tour" ? "상시 쓰는 관광도장 기준입니다. 날짜도장 카드의 '찍는 곳'이나 방문 기록에서 도장을 고르면 색이 바뀝니다."
+    : mapMode === "mark" ? "방문 기록에서 도장을 '일반 일부인'으로 고른 우체국이 칠해집니다. '지금 여기'나 '지난 방문 추가'에서 남깁니다."
     : "'지금 여기'나 '지난 방문 추가'에 남긴 방문을 칠합니다. 2026.8.31. 우체국 목록에 그 뒤 폐국·개국을 반영했습니다.") + (outside_ ? ` 목록과 맞추지 못한 방문 ${outside_}곳은 빠졌습니다.` : "")
     + (lost ? ` 시·군·구를 모르는 ${lost}종은 '기타'에 있어 '완성' 표시가 실제와 다를 수 있습니다.` : "");
 }
@@ -1159,8 +1183,8 @@ function showYear() {
   chips("yearTabs", years.map(y => [y, y]), pickedYear, y => { pickedYear = y; redraw(); });
   $("wantBox").hidden = $("yearCopy").hidden = !issue;
   $("yearLabel").textContent = issue ? "발행한 해" : "받은 해";
-  $("yearHint").textContent = issue ? "받은 도장을 누르면 표시됩니다. 우표를 낼 때 전국에서 함께 쓰는 도장만 담습니다. 공고에서 읽은 것이라 빠질 수 있습니다."
-    : "아래 '지난 방문 추가'에서 날짜와 우체국을 고르고 '다녀옴'을 누른 뒤 받은 도장을 고르면 담깁니다. 빼는 것도 같은 곳에서 합니다. '지금 여기'에서도 됩니다.";
+  $("yearHint").textContent = issue ? "받은 도장을 누르세요. 전국에서 함께 쓰는 도장만 담았고, 공고에서 읽은 것이라 빠질 수 있습니다."
+    : "'지난 방문 추가'에서 날짜와 우체국을 고르고 '다녀옴', 받은 도장 순으로 누르세요. 빼는 것도 여기서 합니다. '지금 여기'에서도 됩니다.";
   $("yearGot").replaceChildren();
   $("wantForm").replaceChildren();
   if (issue) for (const form of GOT.filter(g => g !== "기타")) {
@@ -1214,22 +1238,22 @@ let wipeTimer = 0;
 function wipeReady() {
   wipeArmed = false; clearTimeout(wipeTimer);
   $("wipeNote").textContent = "";
-  $("wipe").textContent = "모두 지우기";
+  $("wipe").textContent = "모두 삭제";
   const have = haveKeys().length, visit = savedKeys("visit|").length;
   $("wipe").disabled = !have && !visit;
-  $("wipeHint").textContent = have || visit ? `도장 ${have}종, 방문 ${visit}곳의 기록이 이 기기에서 지워지고 되돌릴 수 없습니다. 먼저 위에서 백업 글을 만들어 두세요.` : "지울 기록이 없습니다.";
+  $("wipeHint").textContent = have || visit ? `도장 ${have}종, 방문 ${visit}곳의 기록이 이 기기에서 삭제되고 되돌릴 수 없습니다. 먼저 위에서 백업 글을 만들어 두세요.` : "삭제할 기록이 없습니다.";
 }
 $("wipe").addEventListener("click", () => {
   if (!wipeArmed) {
     // 더블탭으로 바로 지워지지 않게 1.5초 뒤에 다시 누를 수 있다
-    wipeArmed = true; $("wipe").textContent = "정말 지웁니다. 한 번 더 누르세요"; $("wipe").disabled = true;
-    $("wipeNote").textContent = "지우려면 버튼을 한 번 더 누르세요.";
+    wipeArmed = true; $("wipe").textContent = "정말 삭제합니다. 한 번 더 누르세요"; $("wipe").disabled = true;
+    $("wipeNote").textContent = "삭제하려면 한 번 더 누르세요.";
     wipeTimer = setTimeout(() => { $("wipe").disabled = false; }, 1500);
     return;
   }
   try { for (const k of [...haveKeys(), ...savedKeys("visit|")]) localStorage.removeItem(k); } catch { $("wipeNote").textContent = "이 브라우저는 저장을 막고 있어 지우지 못했습니다."; return; }
   collection(); show(); wipeReady();
-  $("wipeNote").textContent = "내 기록을 모두 지웠습니다.";
+  $("wipeNote").textContent = "내 기록을 모두 삭제했습니다.";
 });
 $("wipeBox").addEventListener("toggle", () => { $("wipeNote").textContent = ""; wipeReady(); });
 $("backup").addEventListener("click", () => {
@@ -1368,11 +1392,11 @@ function showNearby(lat, lon) {
     const full = officeName(o.key);
     outside(box, "https://map.naver.com/p/search/" + encodeURIComponent((o.sido.length === 2 ? o.sido + " " : "") + full), "네이버지도");
     outside(box, `https://map.kakao.com/link/map/${encodeURIComponent(full)},${o.spot[0]},${o.spot[1]}`, "카카오맵");
-    outside(box, report("그 밖", `지금 여기 · ${o.key} (${o.sido})`), "틀린 정보 알리기", "report");
+    outside(box, report("잘 모르겠어요", `지금 여기 · ${o.key} (${o.sido})`), "틀린 정보 알리기", "report");
     visitEditor(box, o, todayIso);
     const here = usable(o.key, o.sido);
     if (here.length) add(box, "div", "", "list").append(...here.slice(0, 5).map(markCard));
-    else add(box, "p", "지금 확인되는 날짜도장 없음", "hint");
+    else add(box, "p", "지금 확인되는 날짜도장이 없습니다.", "hint");
     return box;
   }));
 }
@@ -1456,7 +1480,7 @@ let eventKind = "";
 // 폐국은 마지막 영업일까지가 '다가오는' 소식이다
 const lastDay = e => e["종류"] === "폐국" && e["마지막영업일"] || e["날짜"];
 const gone = e => e["종류"] === "폐국" && (e["마지막영업일"] ? e["마지막영업일"] < todayIso : e["날짜"] <= todayIso);
-const NO_LUNCH = "점심시간 자료 없음 (점심에 닫을 수도 있음)";
+const NO_LUNCH = "점심 자료 없음 (닫을 수도 있음)";
 function eventRow(list, e) {
   // 폐국은 소인을 받으러 갈 수 있는 마지막 영업일을 앞에 쓴다
   const head = e["종류"] === "폐국" && e["마지막영업일"] ? `마지막 영업 ${day(e["마지막영업일"])} ${fullName(e)} · ${day(e["날짜"])} 폐국` : `${day(e["날짜"])} ${fullName(e)} ${kindText(e)}`;
@@ -1466,14 +1490,14 @@ function eventRow(list, e) {
     add(li, "span", !e["마지막영업일"] ? `폐국까지 ${left}일` : left ? `마지막 영업까지 ${left}일` : "오늘 마지막 영업", "tag warn");
   }
   const links = document.createElement("div");
-  link(links, e["원문"], "공고");
+  link(links, e["원문"], "공고 원문 보기");
   // 갈 수 있는 곳은 점심시간과 지도를 바로 보여준다
   if (!gone(e) && !e["종류"].startsWith("업무중지")) {
     const now = e["새이름"] ? { ...e, "이름": e["새이름"] } : e, lunch = OFFICES.lunch[now["이름"]], areas = officeAreas(e);
     add(li, "p", lunch && (!lunch[3] || lunch[3] === e["청"]) ? lunchText(lunch) : NO_LUNCH, "hint");
     maps(links, fullName(now), areas.length === 1 ? areas[0] : "", true);
   }
-  outside(links, report("그 밖", `우체국 ${e["종류"]} · ${fullName(e)} · ${e["날짜"]}`), "틀림 신고", "report").setAttribute("aria-label", "틀린 정보 알리기");
+  outside(links, report("잘 모르겠어요", `우체국 ${e["종류"]} · ${fullName(e)} · ${e["날짜"]}`), "틀린 정보 알리기", "report").setAttribute("aria-label", "틀린 정보 알리기");
   li.append(links);
 }
 function showEvents() {
@@ -1501,6 +1525,27 @@ function showEvents() {
 }
 $("eventQ").addEventListener("input", showEvents);
 showEvents();
+// 나만의 우표: 우체국이 따로 주문 판매하는 공지. 제목·우체국·날짜·원문 링크만 담고 가격·수량은 원문에서 보게 한다
+const MY = DATA.mystamp;
+function showMyStamps() {
+  const words = $("msQ").value.split(/\s+/).filter(Boolean), list = $("msList");
+  const found = MY["건"].filter(r => words.every(w => [r["제목"], r["우체국"], r["지역"]].join(" ").includes(w)));
+  $("msCard").hidden = !MY["건"].length;
+  $("msCount").textContent = MY["건"].length ? `${found.length}건` : "";
+  $("msNote").textContent = `최근 12개월 공지 ${MY["건"].length}건 (${day(MY["기준일"])} 기준). 우체국마다 판매 방식이 달라 가격·수량·신청은 원문(주로 포스터)에서 확인하세요.`;
+  list.replaceChildren();
+  if (!found.length) add(list, "li", "나만의 우표 공지가 없습니다. 조건을 줄여 보세요.");
+  for (const r of found) {
+    const li = add(list, "li", r["제목"].replace(/^\[[^\]]*\]\s*/, "") + " ");
+    if (r["판매끝"]) add(li, "span", r["판매끝"] < todayIso ? "판매 끝남" : "판매 중", r["판매끝"] < todayIso ? "tag" : "tag warn");
+    add(li, "p", [r["우체국"] + (r["지역"] ? ` (${r["지역"]})` : ""), `공고 ${day(r["작성일"])}`, r["판매시작"] ? `판매 ${day(r["판매시작"])} ~ ${day(r["판매끝"])}` : ""].filter(Boolean).join(" · "), "hint");
+    const links = document.createElement("div");
+    link(links, r["원문"], "공고 원문 보기");
+    li.append(links);
+  }
+}
+$("msQ").addEventListener("input", showMyStamps);
+showMyStamps();
 // 점심시간은 우체국 이름으로도, 시·도와 시·군·구로도 찾는다. 처음 가는 곳을 보려고 점심 공고가 없는 우체국도 함께 보여준다
 function lunchTable() {
   const info = new Map(), rest = [];
@@ -1539,7 +1584,7 @@ function lunchRow(list, r, tag) {
   add(li, "p", r.closed ? "폐국한 우체국입니다" : r.lunch ? lunchText(r.lunch) : NO_LUNCH, "hint");
   if (r.closed) return;
   const links = add(li, "div");
-  if (r.lunch && r.lunch[1]) link(links, noticeUrl(r.lunch[1]), "공고");
+  if (r.lunch && r.lunch[1]) link(links, noticeUrl(r.lunch[1]), "공고 원문 보기");
   maps(links, officeName(r.name), r.sido, true);
 }
 $("lunchQ").addEventListener("input", () => {

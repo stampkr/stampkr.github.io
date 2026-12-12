@@ -350,7 +350,7 @@ def live_data(issues, postmarks, check, today, failed=()):
 
 
 def render(data):
-    empty = {"recent": [], "marks": [], "check": [], "failed": [], "since": "", "built": "", "stamps": [], "planYears": [], "postmarks": [], "lists": [], "places": {}, "offices": {"geo": {}, "lunch": {}, "events": [], "grade": {}}}
+    empty = {"recent": [], "marks": [], "check": [], "failed": [], "since": "", "built": "", "stamps": [], "planYears": [], "postmarks": [], "lists": [], "places": {}, "offices": {"geo": {}, "lunch": {}, "events": [], "grade": {}}, "mystamp": {"기준일": "", "건": []}}
     text = json.dumps(empty | data, ensure_ascii=False).replace("<", "\\u003c")  # 글 속 </script>가 끼어들지 못하게
     return (HERE / "template.html").read_text(encoding="utf-8").replace("__DATA__", text)
 
@@ -364,6 +364,13 @@ def keep_offices(new, html):
     found = re.search(r'<script type="application/json" id="data">(.*?)</script>', html, re.S)
     old = json.loads(found[1]).get("offices", {}) if found else {}
     return old if len(new["lunch"]) < len(old.get("lunch", {})) * 0.9 else new
+
+
+def keep_mystamp(new, html):
+    """나만의 우표 공지 수집이 비면(서버 첫 실행 실패 등) 공개 중인 화면의 자료를 지킨다."""
+    found = re.search(r'<script type="application/json" id="data">(.*?)</script>', html, re.S)
+    old = json.loads(found[1]).get("mystamp", {}) if found else {}
+    return old if old.get("건") and len(new["건"]) < len(old["건"]) * 0.5 else new
 
 
 def moved(places, events, since, until):
@@ -432,9 +439,11 @@ def write_page(strict=True):
                   v.get("시행일", ""), v.get("이전"), v.get("예고", False)] for k, v in found["lunch"].items()}}
     for r in data.get("marks", []) + data["postmarks"]:
         r["지역"] = region(r["사용관서"], r["이름"])
+    data["mystamp"] = read_json(server.HISTORY_PATH.with_name("mystamp.json"), {"기준일": "", "건": []})
     upload = Path(os.environ.get("STAMP_SITE") or HERE.parent / "우표안내_배포")  # GitHub에 올리는 폴더(아이콘·설정 파일은 거기 있다)
     if (upload / "index.html").is_file():
         data["offices"] = keep_offices(data["offices"], (upload / "index.html").read_text(encoding="utf-8"))
+        data["mystamp"] = keep_mystamp(data["mystamp"], (upload / "index.html").read_text(encoding="utf-8"))
     page = render(data)
     (HERE / "index.html").write_text(page, encoding="utf-8")
     if upload.is_dir():
@@ -521,6 +530,7 @@ def test():
     assert live_data([], [], [], date(2027, 1, 5))["since"] == "2026-12-01"
     assert tidy("신 재 용, 모지원") == "신재용, 모지원"
     before = render({"offices": {"lunch": {"가": [1], "나": [2]}}})
+    assert keep_mystamp({"건": []}, render({"mystamp": {"기준일": "x", "건": [1, 2]}}))["건"] == [1, 2] and keep_mystamp({"건": [3]}, render({"mystamp": {"건": [1, 2]}}))["건"] == [3]
     assert keep_offices({"lunch": {}}, before)["lunch"] and keep_offices({"lunch": {"다": [3], "라": [4]}}, before)["lunch"].keys() == {"다", "라"}
     real = server.fetch, server.parse_notice
     server.fetch, server.parse_notice = lambda url: b"", lambda s: ("", [("a.pdf", "x")])

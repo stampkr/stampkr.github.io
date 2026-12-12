@@ -149,6 +149,24 @@ def search_cases():
             assert "다시 점심 휴무 12:00~13:00" in s.search_offices(name="다시") and "점심 휴무 1곳" in s.search_offices(name="부산 서구")
             s.HISTORY_PATH.with_name("offices.json").write_text(json.dumps({"events": [], "lunch": {"시험": {"시간": "12:00~13:00", "원문": "u", "시행일": "2099-01-05", "이전": "11:30~12:30"}}}), encoding="utf-8")
             assert "점심 휴무 지금 11:30~12:30, 2099-01-05부터 12:00~13:00" in s.search_offices(name="시험")
+            # 나만의 우표 소식: 없으면 안내, 키워드(그리고)·시·도 앞 글자 검색, 최신순, 판매기간은 있을 때만
+            expect_error(s.search_mystamps, "자료 없음")
+            my = {"제목": "나만의 우표 예약판매", "우체국": "동천안우체국", "지역": "충남", "작성일": "2026-11-06", "원문": "https://www.koreapost.go.kr/a", "판매시작": "2026-11-06", "판매끝": "2026-11-27"}
+            s.HISTORY_PATH.with_name("mystamp.json").write_text(json.dumps({"기준일": "2026-12-12", "건": [
+                my | {"작성일": "2026-03-01", "제목": "옛 우표첩", "우체국": "함안우체국", "지역": "경남", "판매시작": None, "판매끝": None},
+                my, my | {"제목": "페이커 우표", "우체국": "본부관리자", "지역": "", "작성일": "2026-10-22", "판매시작": None, "판매끝": None}]}, ensure_ascii=False), encoding="utf-8")
+            out = s.search_mystamps()
+            assert "3건" in out and "기준일 2026-12-12" in out and "가격·수량은 원문(포스터)에서 확인" in out
+            assert out.index("동천안우체국(충남)") < out.index("본부관리자") < out.index("함안우체국(경남)")  # 최신순
+            assert "판매 2026-11-06~2026-11-27" in out and out.count("· 판매 ") == 1 and "본부관리자 · 페이커" in out
+            assert "1건" in s.search_mystamps(region="충") and "0건" in s.search_mystamps(region="서울") and "1건" in s.search_mystamps(keyword="함안 우표첩")
+            assert "일치하는 나만의 우표 소식 없음" in s.search_mystamps(keyword="함안 페이커") and "3건 중 1건" in s.search_mystamps(limit=1)
+            s.HISTORY_PATH.with_name("mystamp.json").write_text('{"기준일": "x", "건": []}', encoding="utf-8")
+            assert "0건" in s.search_mystamps()  # 빈 목록은 정상
+            for bad in ("{깨진", '[1, 2]', '{"기준일": "x"}', '{"기준일": "x", "건": [1]}', '{"기준일": "x", "건": [{"제목": ["목록"]}]}', '{"기준일": "x", "건": [{}]}', '{"기준일": "x", "건": [{"제목": "t", "원문": "u", "작성일": "2026-01-01", "우체국": []}]}', '{"기준일": "x", "건": [{"제목": "t", "작성일": "2026-01-01"}]}'):  # 깨진 자료는 예외 대신 안내
+                s.HISTORY_PATH.with_name("mystamp.json").write_text(bad, encoding="utf-8")
+                expect_error(s.search_mystamps, "읽지 못했습니다")
+            s.HISTORY_PATH.with_name("mystamp.json").write_text(json.dumps({"기준일": "2026-12-12", "건": [my]}, ensure_ascii=False), encoding="utf-8")
     finally:
         s.HISTORY_PATH = real
 
@@ -158,7 +176,7 @@ async def protocol():
     params = StdioServerParameters(command=sys.executable, args=[str(Path(__file__).with_name("server.py"))])
     async with Client(params) as c:
         tools = (await c.list_tools()).tools
-        assert sorted(t.name for t in tools) == ["get_notice", "get_plan", "portal_link", "search_notices", "search_offices", "search_postmarks", "search_stamps"]
+        assert sorted(t.name for t in tools) == ["get_notice", "get_plan", "portal_link", "search_mystamps", "search_notices", "search_offices", "search_postmarks", "search_stamps"]
         assert all(t.annotations.read_only_hint for t in tools)
         r = await c.call_tool("search_stamps", {"name": "건축", "year_from": 2020, "year_to": 2020})
         assert not r.is_error and "한국의 옛 건축" in r.content[0].text

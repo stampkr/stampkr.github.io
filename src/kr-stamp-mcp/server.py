@@ -486,6 +486,37 @@ def search_offices(name: Query = "", limit: Annotated[int, Field(ge=1, le=200)] 
 
 
 @mcp.tool(annotations=ToolAnnotations(read_only_hint=True, destructive_hint=False, open_world_hint=False))
+def search_mystamps(keyword: Query = "", region: Query = "", limit: Annotated[int, Field(ge=1, le=200)] = 20) -> str:
+    """우체국이 파는 '나만의 우표' 판매 소식을 찾는다. keyword=제목·우체국·지역(띄어쓰기=그리고), region=시·도(서울, 충남 등, 앞 글자만 맞으면 된다).
+    우정사업본부 공지 게시판의 최근 12개월 제목만 읽은 것이라 빠질 수 있고, 판매기간은 제목에 적힌 것만 나온다. 가격·수량은 원문(포스터)에서 확인한다."""
+    path = HISTORY_PATH.with_name("mystamp.json")
+    if not path.exists():
+        raise Fail("나만의 우표 자료 없음. 우사사_웹페이지의 mystamp.py를 먼저 실행하세요.")
+    try:  # 자료가 깨졌을 때도 예외 대신 안내를 낸다
+        data = json.loads(path.read_text(encoding="utf-8"))
+        rows = [{k: str(r.get(k) or "") for k in ("제목", "우체국", "지역", "작성일", "원문", "판매시작", "판매끝")} for r in data["건"]]
+        data["기준일"] = str(data["기준일"])
+        if any(not isinstance(r.get(k), (str, type(None))) for r in data["건"] for k in rows[0]):
+            raise TypeError("값은 글자여야 한다")
+        if not all(r["제목"] and r["원문"] and r["작성일"] for r in rows):  # 수집기가 항상 채우는 칸
+            raise ValueError("빈 칸")
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        raise Fail("나만의 우표 자료를 읽지 못했습니다. 우사사_웹페이지의 mystamp.py를 다시 실행하세요.")
+    wanted = region.strip()
+    hits = [r for r in rows if matches(f"{r['제목']} {r['우체국']} {r['지역']}", keyword)
+            and (not wanted or any(t.startswith(wanted) for t in re.split(r"[,\s]+", r["지역"])))]
+    hits.sort(key=lambda r: r["작성일"], reverse=True)
+    lines = []
+    for r in hits[:limit]:
+        place = r["우체국"] + (f"({r['지역']})" if r["지역"] else "")
+        period = f" · 판매 {r['판매시작']}~{r['판매끝']}" if r["판매시작"] else ""
+        lines.append(f"- {r['작성일']} · {place} · {r['제목']}{period} · 원문 {r['원문']}")
+    count = f"{len(hits)}건" + (f" 중 {limit}건 표시" if len(hits) > limit else "")
+    return "\n".join([NOTICE_WARNING, *map(safe, lines or ["일치하는 나만의 우표 소식 없음"]), NOTICE_END,
+                      f"({count}. 가격·수량은 원문(포스터)에서 확인. 자료 기준일 {data['기준일']})"])
+
+
+@mcp.tool(annotations=ToolAnnotations(read_only_hint=True, destructive_hint=False, open_world_hint=False))
 def portal_link() -> str:
     """한국우표포털·우정사업본부·e카탈로그의 바로가기 주소. 이 서버는 포털에 접속하지 않으므로 사용자가 직접 연다."""
     portal = "https://stamp.epost.go.kr"

@@ -9,7 +9,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 MCP = HERE.parent / "kr-stamp-mcp"
 PY = [sys.executable, "-B"]
-TESTS = [(HERE, [*PY, "build.py", "test"]), (HERE, [*PY, "collect.py", "test"]), (HERE, [*PY, "plans.py", "test"]), (HERE, [*PY, "offices.py", "test"]),
+TESTS = [(HERE, [*PY, "build.py", "test"]), (HERE, [*PY, "collect.py", "test"]), (HERE, [*PY, "plans.py", "test"]), (HERE, [*PY, "offices.py", "test"]), (HERE, [*PY, "mystamp.py", "test"]),
          (HERE, [*PY, "update.py", "test"]), (HERE, [*PY, "watch.py", "test"]), (MCP, [*PY, "region.py"]), (MCP, [*PY, "test_server.py"]), (HERE, ["node", "ui_test.mjs"])]
 
 

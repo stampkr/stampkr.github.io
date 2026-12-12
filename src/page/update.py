@@ -13,7 +13,7 @@ SITE = Path(os.environ.get("STAMP_SITE") or HERE.parent / "우표안내_배포")
 LOG = HERE / "update.log"
 URL = "https://stampkr.github.io/"
 KEYS = ("stamps", "postmarks", "planYears")
-PAGE_SOURCES = ("build.py", "collect.py", "plans.py", "hwp5.py", "offices.py", "offices_geo.json", "offices_list.json", "offices_fix.json", "template.html", "ui_test.mjs", "update.py", "check.py", "watch.py")
+PAGE_SOURCES = ("build.py", "collect.py", "plans.py", "hwp5.py", "offices.py", "offices_geo.json", "offices_list.json", "offices_fix.json", "mystamp.py", "template.html", "ui_test.mjs", "update.py", "check.py", "watch.py")
 MCP_SOURCES = ("server.py", "server.py.lock", "region.py", "test_server.py", "LICENSE", "README.md")
 
 
@@ -51,6 +51,10 @@ def update(push):
         say(run(sys.executable, "-B", "offices.py")[-600:])
     except RuntimeError as e:
         say(f"우체국 자료 갱신 실패(이전 자료 사용): {e}"[-600:])
+    try:  # 나만의 우표 소식도 못 읽으면 이전 자료로 이어 간다
+        say(run(sys.executable, "-B", "mystamp.py")[-600:])
+    except RuntimeError as e:
+        say(f"나만의 우표 자료 갱신 실패(이전 자료 사용): {e}"[-600:])
     say(run(sys.executable, "-B", "build.py", "page")[-600:])
     after = counts((SITE / "index.html").read_text(encoding="utf-8"))
     if shrunk(before, after):

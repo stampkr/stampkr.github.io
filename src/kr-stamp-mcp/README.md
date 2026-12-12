@@ -12,6 +12,7 @@
 | `search_stamps` | 명칭·디자이너·디자인·발행연도로 여러 조건 검색. 기본 자료는 2020년 12건이며, `data/history.json`이 있으면 그 목록을 씁니다 |
 | `get_plan` | 연도별 발행계획(추가·변경 반영)과 공고 이력. `data/plan_years.json` 필요 |
 | `search_postmarks` | 과거·현재 날짜도장을 명칭·관서·디자이너·연도로 검색. `data/postmarks.json` 필요 |
+| `search_mystamps` | 우체국별 '나만의 우표' 판매 소식(제목·우체국·판매기간·원문 링크)을 키워드·시·도로 검색. `data/mystamp.json` 필요 |
 | `portal_link` | 한국우표포털 등 바로가기 |
 
 질문 예: "최근 우표발행공고 보여줘", "연하우표 발행일과 액면 알려줘", "이번 달 기념 날짜도장 알려줘"

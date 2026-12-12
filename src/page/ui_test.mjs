@@ -397,15 +397,15 @@ async function run() {
 
   })()`), [true, true]);
 
-  check("내 기록 지우기: 두 번 눌러야 지워지고 글자 크기는 남는다", await js(`(() => {
+  check("내 기록 삭제: 두 번 눌러야 지워지고 글자 크기는 남는다", await js(`(() => {
     localStorage.clear(); localStorage.setItem("size", "1.3");
     store.set("visit|경기|파주우체국", new Set(["2026-01-05"]));
     collection(); const btn = document.getElementById("wipe");
     btn.click(); const armed = btn.textContent.includes("한 번 더") && savedKeys("visit|").length === 1;
-    show(); const reset = btn.textContent === "모두 지우기"; btn.click();  // 화면을 다시 그리면 확인이 처음으로 돌아간다
+    show(); const reset = btn.textContent === "모두 삭제"; btn.click();  // 화면을 다시 그리면 확인이 처음으로 돌아간다
     const fast = btn.disabled; btn.click(); const kept = savedKeys("visit|").length === 1;  // 더블탭으로는 지워지지 않는다
     btn.disabled = false; btn.click(); const gone = savedKeys("visit|").length === 0 && localStorage.getItem("size") === "1.3";
-    const again = document.getElementById("wipe").disabled && document.getElementById("wipeNote").textContent.includes("지웠습니다");
+    const again = document.getElementById("wipe").disabled && document.getElementById("wipeNote").textContent.includes("삭제했습니다");
     localStorage.clear(); return [armed, reset, fast, kept, gone, again];
   })()`), [true, true, true, true, true, true]);
   check("도장 완집 기념: 우표명 뒤 괄호 설명을 뺀다", await js(`(() => {
@@ -423,6 +423,30 @@ async function run() {
     const none = planInfo(planYears[0], { "내역": "목록에 없는 시험용 우표", "표시": [], "날짜": "", "월": "", "종수": "", "비고": "" });
     return [info.textContent.includes("발행된 우표인데"), none.textContent.includes("아직 발행공고가 없습니다")];
   })()`), [true, true]);
+  check("첫 화면 바로 가기에 내 수집·지금 여기·우체국 소식이 있다", await js(`[...document.querySelectorAll("#homeLinks a.go[href^='#']")].map(a => a.getAttribute("href")).slice(4)`), ["#my", "#here", "#office"]);
+  check("과거 검색: 2004년 이전은 한국우표포털 안내", await js(`[...document.querySelectorAll("#s-search a")].some(a => a.textContent === "한국우표포털" && a.href.startsWith("https://stamp.epost.go.kr/"))`), true);
+  check("지금 여기: 주말에만 휴무 안내", await js(`document.getElementById("restNote").hidden === !/[토일]/.test(week(todayIso))`), true);
+  check("검색 칩: 전체에 우체국 건수가 들어간다", await js(`(() => {
+    const q = document.getElementById("q"); location.hash = "all"; q.value = "문산"; q.dispatchEvent(new Event("input"));
+    const chips = [...document.querySelectorAll("#found button")].map(b => b.textContent), n = Number((chips.find(c => c.startsWith("우체국 ")) || "").replace("우체국 ", ""));
+    const all = Number(chips.find(c => c.startsWith("전체")).replace("전체 ", "")); q.value = ""; q.dispatchEvent(new Event("input"));
+    return [n > 0, all >= n];
+  })()`), [true, true]);
+  check("나만의 우표 공지: 카드가 보이고 검색으로 걸러진다", await js(`(() => {
+    const n = MY["건"].length, card = document.getElementById("msCard"), q = document.getElementById("msQ");
+    const shown = !card.hidden && document.querySelectorAll("#msList li").length === n && [...document.querySelectorAll("#msList a")].every(a => a.href.startsWith("https://www.koreapost.go.kr/"));
+    q.value = "없는검색어없는검색어"; q.dispatchEvent(new Event("input"));
+    const empty = document.querySelector("#msList").textContent.includes("공지가 없습니다"); q.value = ""; q.dispatchEvent(new Event("input"));
+    return [n > 0, shown, empty];
+  })()`), [true, true, true]);
+  check("의견 설문 링크에 들어온 경로가 담긴다", await js(`(() => {
+    location.hash = "all";
+    const open = a => { a.addEventListener("click", e => e.preventDefault(), { once: true }); a.click(); a.addEventListener("click", e => e.preventDefault(), { once: true }); a.click(); return new URL(a.href).searchParams.get("entry.279575436"); };
+    const foot = open(document.querySelector("footer a[href^='" + FORM + "']")), home = open(document.querySelector("#homeLinks a[href^='" + FORM + "']"));
+    const link = document.createElement("a"); link.className = "report"; link.href = report("날짜도장", "시험"); link.target = "_blank"; document.body.append(link);
+    const card = open(link); link.remove();
+    return [foot, home, card];
+  })()`), ["[경로: 홈 > 아래 링크] ", "[경로: 홈 > 바로 가기] ", "[경로: 홈 > 틀린 정보 알리기] [시험] "]);
   check("발행계획: 우표명을 누르면 정보가 열린다", await js(`(() => {
 
     const btn = document.querySelector("#s-plan .plan ol li button.itemname"); if (!btn) return [false];
