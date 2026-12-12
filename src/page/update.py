@@ -75,7 +75,7 @@ def update(push):
 
 
 def release(message):
-    """코드를 고친 뒤: 서버 갱신분 받기 → 원본 복사 → 화면 만들기 → 모든 시험 → 커밋·올리기 → 공개본 확인."""
+    """코드를 고친 뒤: 서버 갱신분 받기 → 원본 복사 → 공개 자료로 화면 만들기 → 모든 시험 → 커밋·올리기 → 공개본 확인."""
     run("git", "checkout", "--", "index.html", cwd=SITE)  # 다시 만들 파일이라 버려도 된다
     run("git", "pull", "--ff-only", cwd=SITE)
     for folder, source, names in (("page", HERE, PAGE_SOURCES), ("kr-stamp-mcp", HERE.parent / "kr-stamp-mcp", MCP_SOURCES)):
@@ -83,7 +83,7 @@ def release(message):
         target.mkdir(parents=True, exist_ok=True)
         for name in names:  # 서버 갱신에 필요한 원본만. 자료·기록 파일은 올리지 않는다
             shutil.copyfile(source / name, target / name)
-    run(sys.executable, "-B", "build.py", "page")
+    run(sys.executable, "-B", "build.py", "keep")  # 화면 틀만 새로, 자료는 방금 받은 공개본 그대로
     say(run(sys.executable, "-B", "check.py"))
     files = ["index.html", "sw.js", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png",
              ".gitignore", ".github/workflows", "src"]

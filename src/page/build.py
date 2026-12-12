@@ -373,6 +373,12 @@ def keep_mystamp(new, html):
     return old if old.get("건") and len(new["건"]) < len(old["건"]) * 0.5 else new
 
 
+def keep_public(new, html):
+    """배포할 때는 공개 중인 자료를 그대로 쓰고, 공개본에 없는 새 항목만 PC 자료로 채운다. 자료 갱신은 서버가 한다.
+    shortcut: 기존 항목 안의 모양이 바뀌면 서버가 다시 모을 때까지 옛 모양이다. 화면은 옛 자료도 읽을 수 있어야 한다."""
+    return new | json.loads(re.search(r'<script type="application/json" id="data">(.*?)</script>', html, re.S)[1])
+
+
 def moved(places, events, since, until):
     """공식 우체국 목록 기준일 뒤의 폐국·개국·이름 변경을 지도 목록에 반영한다. (남은 곳, 닫은 곳)"""
     places, closed = {k: set(v) for k, v in places.items()}, {}
@@ -397,8 +403,8 @@ def moved(places, events, since, until):
     return tidy_(places), tidy_(closed)
 
 
-def write_page(strict=True):
-    """저장해 둔 자료로 index.html을 만든다. 접속하지 않는다."""
+def write_page(strict=True, keep=False):
+    """저장해 둔 자료로 index.html을 만든다. 접속하지 않는다. keep은 배포용(keep_public)."""
     data = read_json(LIVE, {}) | {"stamps": read_json(server.HISTORY_PATH, []),
                                   "planYears": read_json(server.HISTORY_PATH.with_name("plan_years.json"), []),
                                   "postmarks": read_json(server.HISTORY_PATH.with_name("postmarks.json"), [])}
@@ -441,7 +447,9 @@ def write_page(strict=True):
         r["지역"] = region(r["사용관서"], r["이름"])
     data["mystamp"] = read_json(server.HISTORY_PATH.with_name("mystamp.json"), {"기준일": "", "건": []})
     upload = Path(os.environ.get("STAMP_SITE") or HERE.parent / "우표안내_배포")  # GitHub에 올리는 폴더(아이콘·설정 파일은 거기 있다)
-    if (upload / "index.html").is_file():
+    if keep:  # 공개본을 못 읽으면 여기서 멈춘다. PC 자료가 올라가면 안 된다
+        data = keep_public(data, (upload / "index.html").read_text(encoding="utf-8"))
+    elif (upload / "index.html").is_file():
         data["offices"] = keep_offices(data["offices"], (upload / "index.html").read_text(encoding="utf-8"))
         data["mystamp"] = keep_mystamp(data["mystamp"], (upload / "index.html").read_text(encoding="utf-8"))
     page = render(data)
@@ -452,6 +460,8 @@ def write_page(strict=True):
 
 
 def test():
+    page = '<script type="application/json" id="data">{"built":"서버","stamps":[2]}</script>'
+    assert keep_public({"built": "PC", "stamps": [1], "새항목": 3}, page) == {"built": "서버", "stamps": [2], "새항목": 3}
     try:
         body_tables('class="seedbbsContentWrap"><table>' + '<tr><td colspan="50" rowspan="200">x</td></tr>' * 300)
         raise AssertionError("큰 표를 거부해야 한다")
@@ -562,4 +572,4 @@ def main():
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     sys.stderr.reconfigure(encoding="utf-8", errors="replace")
-    {"test": test, "page": write_page}.get("".join(sys.argv[1:]), main)()
+    {"test": test, "page": write_page, "keep": lambda: write_page(keep=True)}.get("".join(sys.argv[1:]), main)()
