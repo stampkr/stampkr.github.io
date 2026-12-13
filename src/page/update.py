@@ -13,7 +13,7 @@ SITE = Path(os.environ.get("STAMP_SITE") or HERE.parent / "우표안내_배포")
 LOG = HERE / "update.log"
 URL = "https://stampkr.github.io/"
 KEYS = ("stamps", "postmarks", "planYears")
-PAGE_SOURCES = ("build.py", "collect.py", "plans.py", "hwp5.py", "offices.py", "offices_geo.json", "offices_list.json", "offices_fix.json", "mystamp.py", "template.html", "ui_test.mjs", "update.py", "check.py", "watch.py", "sw_test.mjs")
+PAGE_SOURCES = ("build.py", "collect.py", "plans.py", "hwp5.py", "offices.py", "offices_geo.json", "offices_list.json", "offices_fix.json", "mystamp.py", "holidays.py", "template.html", "ui_test.mjs", "update.py", "check.py", "watch.py", "sw_test.mjs")
 MCP_SOURCES = ("server.py", "server.py.lock", "region.py", "test_server.py", "LICENSE", "README.md", "data/stamps_2020.csv")  # csv는 공개 자료라 함께 올린다
 
 

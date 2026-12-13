@@ -31,6 +31,14 @@ jobs:
       - run: |
           python3 -m venv "$RUNNER_TEMP/venv"
           "$RUNNER_TEMP/venv/bin/pip" install -q mcp==2.3.0 olefile==0.47 pdfplumber==0.11.11
+      # 인증키는 이 단계에만 준다. 실패해도 이어 가고, 점검 단계가 알린다
+      - name: 공휴일
+        timeout-minutes: 5
+        working-directory: src/page
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+          TZ: Asia/Seoul
+        run: python3 -B holidays.py
       - name: 수집·시험·올리기
         timeout-minutes: 340 # 시간이 넘어도 받은 공고는 저장해 다음 실행이 이어 간다
         working-directory: src/page

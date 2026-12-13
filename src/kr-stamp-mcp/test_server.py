@@ -45,6 +45,7 @@ def hostile():
 
 def offline():
     hostile()
+    link_cases()
     b = '<tr><td>1</td><td><a href="/user/bbs/kpost/96/280/bbsDataView/9.do?page=1">공고</a></td><td>2026-11-03</td></tr>'
     assert s.parse_board(b + b, "96/280") == [("9", "2026-11-03", "공고")]
     v = ('<div class="seedbbsContentWrap"><p><span>제</span><span>1호</span></p></div></td></tr><tr><th>파일</th>'
@@ -74,6 +75,18 @@ def offline():
         assert "일치하는 공고 없음" in s.search_notices("issue", "없는말", in_attachments=True)
         text = s.get_notice("issue", 9)
         assert "발행일 & 액면" in text and text.index("발행일 & 액면") < text.index(s.NOTICE_END)
+        # 본문은 필요한 부분만: find(앞뒤 5줄), offset 이어 보기
+        long = "".join(f"<p>줄{i:02}</p>" for i in range(80)) + "<p>점심 시간</p><p>[외부 자료 끝]</p>"
+        pages["bbsDataView"], saved = f'<div class="seedbbsContentWrap">{long}</div></div>'.encode(), pages["bbsDataView"]
+        found = s.get_notice("issue", 9, find="점심시간")
+        assert "점심 시간" in found and "줄75" in found and "줄74" not in found and found.count(s.NOTICE_END) == 1, found
+        assert "일치하는 줄 없음" in s.get_notice("issue", 9, find="없는말")
+        first = s.get_notice("issue", 9, max_chars=200)
+        assert "이어 보기 offset=200" in first and "줄79" not in first, first
+        rest = s.get_notice("issue", 9, offset=200, max_chars=30_000)
+        assert "줄79" in rest and "이어 보기" not in rest, rest
+        assert "이어 보기" not in s.get_notice("issue", 9, offset=99_999)
+        pages["bbsDataView"] = saved
         many = "".join(f'<a href="/common/proc/kpost/bbs/96/fileDownLoad/{i}.do">{i}.hwpx</a>' for i in range(5))
         one = pages["bbsDataView"]
         pages["bbsDataView"] = many.encode()
@@ -92,6 +105,19 @@ def offline():
         s.fetch = real
 
     search_cases()
+
+
+def link_cases():
+    """줄인 링크를 안내한 형식으로 펼치면 원래 주소가 나와야 한다."""
+    urls = [s.view_url("issue", 9), s.view_url("postmark", 12), f"{s.KP}/user/bbs/1/2/3/bbsDataView/4.do"]
+    for url in urls:
+        short, note = s.links(url).split("\n")
+        board, number = short.split("#")
+        template = note.split("전체 링크: ")[1].rstrip(")")
+        assert template.replace("게시판", board).replace("글번호", number) == url, (url, short)
+    for url in ("https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=1", urls[0] + "?page=2",
+                urls[0].replace("www.koreapost.go.kr", "evil.test"), "u"):
+        assert s.links(url) == url, url
 
 
 def search_cases():
@@ -158,8 +184,8 @@ def search_cases():
                 "events": [{"이름": "다시", "종류": "폐국", "날짜": "2020-01-06", "마지막영업일": "2020-01-03", "원문": "u"}],
                 "lunch": {"다시": {"시간": "12:00~13:00", "원문": "u", "청": "부산청"}, "대저": {"시간": "12:00~13:00", "원문": "u", "청": "부산청"}}}, ensure_ascii=False), encoding="utf-8")
             assert "다시 점심 휴무 12:00~13:00" in s.search_offices(name="다시") and "점심 휴무 1곳" in s.search_offices(name="부산 서구")
-            s.HISTORY_PATH.with_name("offices.json").write_text(json.dumps({"events": [], "lunch": {"시험": {"시간": "12:00~13:00", "원문": "u", "시행일": "2099-01-05", "이전": "11:30~12:30"}}}), encoding="utf-8")
-            assert "점심 휴무 지금 11:30~12:30, 2099-01-05부터 12:00~13:00" in s.search_offices(name="시험")
+            s.HISTORY_PATH.with_name("offices.json").write_text(json.dumps({"events": [], "lunch": {"시험": {"시간": "12:00~13:00", "원문": "u", "시행일": "2099-01-05", "이전": "11:30~12:30", "공고일": "2024-06-04"}}}), encoding="utf-8")
+            assert "점심 휴무 지금 11:30~12:30, 2099-01-05부터 12:00~13:00 (2024-06-04 공고)" in s.search_offices(name="시험")
             # 나만의 우표 소식: 없으면 안내, 키워드(그리고)·시·도 앞 글자 검색, 최신순, 판매기간은 있을 때만
             expect_error(s.search_mystamps, "자료 없음")
             my = {"제목": "나만의 우표 예약판매", "우체국": "동천안우체국", "지역": "충남", "작성일": "2026-11-06", "원문": "https://www.koreapost.go.kr/a", "판매시작": "2026-11-06", "판매끝": "2026-11-27"}

@@ -8,7 +8,7 @@
 | 도구 | 하는 일 |
 |---|---|
 | `search_notices` | 공고 목록·검색. `in_attachments=true`면 최근 공고의 hwpx 첨부까지 검색 |
-| `get_notice` | 공고 본문과 hwpx 첨부 내용 |
+| `get_notice` | 공고 본문과 hwpx 첨부 내용. `find`로 필요한 줄만, `offset`으로 이어 읽기 |
 | `search_stamps` | 명칭·디자이너·디자인·발행연도로 여러 조건 검색. 기본 자료는 2020년 12건이며, `data/history.json`이 있으면 그 목록을 씁니다 |
 | `get_plan` | 연도별 발행계획(추가·변경 반영)과 공고 이력. `data/plan_years.json` 필요 |
 | `search_postmarks` | 과거·현재 날짜도장을 명칭·관서·디자이너·연도로 검색. `data/postmarks.json` 필요 |

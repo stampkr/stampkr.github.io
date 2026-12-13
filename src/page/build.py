@@ -380,6 +380,12 @@ def keep_mystamp(new, html):
     return old if old.get("건") and len(new["건"]) < len(old["건"]) * 0.5 else new
 
 
+def keep_holidays(new, html):
+    """공휴일을 이번에 못 받았으면 공개 중인 화면의 목록을 잇는다."""
+    found = re.search(r'<script type="application/json" id="data">(.*?)</script>', html, re.S)
+    return new or (json.loads(found[1]).get("holidays", []) if found else [])
+
+
 def keep_public(new, html):
     """배포할 때는 공개 중인 자료를 그대로 쓰고, 공개본에 없는 새 항목만 PC 자료로 채운다. 자료 갱신은 서버가 한다.
     shortcut: 기존 항목 안의 모양이 바뀌면 서버가 다시 모을 때까지 옛 모양이다. 화면은 옛 자료도 읽을 수 있어야 한다."""
@@ -449,16 +455,18 @@ def write_page(strict=True, keep=False):
     grade |= {k: v for k, v in listed.items() if v == "총괄국"}
     data["offices"] = {"geo": spots["곳"], "events": found["events"], "grade": grade,
                        "lunch": {k: [v["시간"], v["원문"] if "law.go.kr" in v["원문"] else v["원문"].rsplit("/", 1)[-1][:-3], v.get("시범", False), v.get("청", ""),
-                  v.get("시행일", ""), v.get("이전"), v.get("예고", False)] for k, v in found["lunch"].items()}}
+                  v.get("시행일", ""), v.get("이전"), v.get("예고", False), v.get("공고일", "")] for k, v in found["lunch"].items()}}  # 새 칸은 맨 뒤에(옛 자료도 읽히게)
     for r in data.get("marks", []) + data["postmarks"]:
         r["지역"] = region(r["사용관서"], r["이름"])
     data["mystamp"] = read_json(server.HISTORY_PATH.with_name("mystamp.json"), {"기준일": "", "건": []})
+    data["holidays"] = read_json(HERE / "holidays.json", {}).get("days", [])  # 손 목록(template.html)에 더할 평일 공휴일
     upload = Path(os.environ.get("STAMP_SITE") or HERE.parent / "우표안내_배포")  # GitHub에 올리는 폴더(아이콘·설정 파일은 거기 있다)
     if keep:  # 공개본을 못 읽으면 여기서 멈춘다. PC 자료가 올라가면 안 된다
         data = keep_public(data, (upload / "index.html").read_text(encoding="utf-8"))
     elif (upload / "index.html").is_file():
         data["offices"] = keep_offices(data["offices"], (upload / "index.html").read_text(encoding="utf-8"))
         data["mystamp"] = keep_mystamp(data["mystamp"], (upload / "index.html").read_text(encoding="utf-8"))
+        data["holidays"] = keep_holidays(data["holidays"], (upload / "index.html").read_text(encoding="utf-8"))
     page = render(data)
     (HERE / "index.html").write_text(page, encoding="utf-8")
     if upload.is_dir():
@@ -555,6 +563,8 @@ def test():
     assert got["since"] == "2026-11-01" and "공고 제2026-1호" in render(got) and "__DATA__" in render({"stamps": [{"이름": "__DATA__"}]})
     assert live_data([], [], [], date(2027, 1, 5))["since"] == "2026-12-01"
     assert tidy("신 재 용, 모지원") == "신재용, 모지원"
+    had = render({"holidays": ["2026-12-31"]})
+    assert keep_holidays([], had) == ["2026-12-31"] and keep_holidays(["2027-01-01"], had) == ["2027-01-01"] and keep_holidays([], render({})) == []
     before = render({"offices": {"lunch": {"가": [1], "나": [2]}}})
     assert keep_mystamp({"건": []}, render({"mystamp": {"기준일": "x", "건": [1, 2]}}))["건"] == [1, 2] and keep_mystamp({"건": [3]}, render({"mystamp": {"건": [1, 2]}}))["건"] == [3]
     assert keep_offices({"lunch": {}}, before)["lunch"] and keep_offices({"lunch": {"다": [3], "라": [4]}}, before)["lunch"].keys() == {"다", "라"}

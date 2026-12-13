@@ -710,7 +710,10 @@ async function run() {
     lunchText(["12:00~13:00", "", false, "", "2099-01-05", null, true], new Date(2026, 11, 11, 12, 30)),
     lunchText(["12:00~13:00", "", false, "", "2020-01-06", null, false], new Date(2026, 11, 11, 14, 0))]`),
     ["점심 휴무 지금 11:30~12:30, 2099.1.5.(월)부터 12:00~13:00 · 지금 휴무 중", "점심 휴무 예정: 2099.1.5.(월)부터 12:00~13:00 (아직 확정 아님)", "점심 휴무 12:00~13:00"]);
-  check("점심 시간 판정", await js(`[lunchNow("12:00~13:00", new Date(2026, 11, 11, 12, 30)), lunchNow("12:00~13:00", new Date(2026, 11, 11, 13, 0)), lunchNow("12:00~13:00", new Date(2026, 11, 13, 12, 30))]`), [true, false, false]);
+  check("점심 근거 날짜", await js(`[["u", "2024-06-04"], ["https://www.law.go.kr/x", "2026-07-01"], ["u", ""], ["", "2026-01-02"]].map(([url, posted]) =>
+    lunchText(["12:00~13:00", url, false, "", "", null, false, posted], new Date(2026, 11, 11, 14, 0)))`),
+    ["점심 휴무 12:00~13:00 · 2024.6.4 공고", "점심 휴무 12:00~13:00 · 2026.7.1 훈령", "점심 휴무 12:00~13:00", "점심 휴무 12:00~13:00 · 2026.1.2 공고"]);
+  check("점심 시간 판정",await js(`[lunchNow("12:00~13:00", new Date(2026, 11, 11, 12, 30)), lunchNow("12:00~13:00", new Date(2026, 11, 11, 13, 0)), lunchNow("12:00~13:00", new Date(2026, 11, 13, 12, 30))]`), [true, false, false]);
   check("평일 공휴일도 쉰다", await js(`[isRestDay("2026-12-25"), isRestDay("2026-12-24"), lunchNow("12:00~13:00", new Date(2026, 11, 25, 12, 30))]`), [true, false, false]);
   await js(`location.hash = "about"`); await sleep(100);
   await click("#openSheet");

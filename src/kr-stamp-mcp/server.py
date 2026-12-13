@@ -39,6 +39,17 @@ def safe(line):
     return re.sub(r"외부\s*자료", "외부-자료", line)
 
 Kind = Literal["issue", "postmark"]
+Query = Annotated[str, Field(max_length=100)]
+
+# 게시판 원문 링크는 길고 줄마다 반복되어 '게시판#글번호'로 줄인다(읽는 쪽 사용량 절약)
+BOARD_URL = re.compile(re.escape(KP) + r"/user/bbs/([\w/]+?)/bbsDataView/(\d+)\.do(?![\w?#])")
+LINK_NOTE = f"(원문 '게시판#글번호'의 전체 링크: {KP}/user/bbs/게시판/bbsDataView/글번호.do)"
+
+
+def links(text):
+    """긴 원문 링크를 줄이고, 줄인 것이 있으면 펼치는 법을 끝에 한 번 붙인다."""
+    text, count = BOARD_URL.subn(r"\1#\2", text)
+    return f"{text}\n{LINK_NOTE}" if count else text
 
 
 class Fail(ToolError, ValueError):
@@ -225,7 +236,8 @@ def read_notice(kind, notice_id, deadline=float("inf")):
 mcp = MCPServer(
     "kr-stamp",
     version=VERSION,
-    instructions="비공식 한국 우표 조회 도구. 우표 발행 사실은 우정사업본부 공고를 기준으로 하고 원문 링크를 함께 알려준다.",
+    instructions="비공식 한국 우표 조회 도구. 우표 발행 사실은 우정사업본부 공고를 기준으로 하고 원문 링크를 함께 알려준다. "
+                 "결과의 '게시판#글번호'는 결과 끝에 적힌 형식의 전체 링크로 펼쳐 알려준다. 긴 공고는 get_notice의 find로 필요한 부분만 읽는다.",
 )
 READ_ONLY = ToolAnnotations(read_only_hint=True, destructive_hint=False, open_world_hint=True)
 
@@ -279,25 +291,36 @@ def search_notices(
         scope += ", 이전 공고는 더 있음"
     if unread:
         scope += f", {unread}건은 일부를 읽지 못함"
-    return "\n".join([NOTICE_WARNING, *map(safe, lines or ["일치하는 공고 없음"]), NOTICE_END, f"({scope})"])
+    return links("\n".join([NOTICE_WARNING, *map(safe, lines or ["일치하는 공고 없음"]), NOTICE_END, f"({scope})"]))
 
 
 @mcp.tool(annotations=READ_ONLY)
-def get_notice(kind: Kind, notice_id: Annotated[int, Field(ge=1, le=999_999_999_999)]) -> str:
+def get_notice(kind: Kind, notice_id: Annotated[int, Field(ge=1, le=999_999_999_999)], find: Query = "",
+               offset: Annotated[int, Field(ge=0)] = 0,
+               max_chars: Annotated[int, Field(ge=200, le=MAX_CHARS)] = 4000) -> str:
     """search_notices에서 얻은 글번호의 공고 본문과 hwpx 첨부 내용을 읽는다.
+    find를 주면 그 말이 든 줄과 앞뒤 5줄만 준다(필요한 부분만 볼 때 먼저 쓴다). 긴 본문은 offset으로 이어 읽는다.
     첨부의 표는 칸마다 한 줄로 나오며, 141/4처럼 붙은 값은 분수(14¼)다. 그림은 나오지 않는다."""
     body, files, attached, unread = read_notice(kind, notice_id)
     # 본문 속에 넣은 가짜 끝 표시는 지운다
     text = "\n".join([body or "(본문 없음: 첨부나 원문 확인)", attached])
     text = safe(text)
-    if len(text) > MAX_CHARS:
-        text = text[:MAX_CHARS] + "\n(길어서 뒷부분 생략: 원문 확인)"
+    if find.strip():
+        rows = text.splitlines()
+        keep = sorted({j for n, row in enumerate(rows) if matches(row, find)
+                       for j in range(max(n - 5, 0), min(n + 6, len(rows)))})
+        text = "\n".join(rows[j] for j in keep) or "일치하는 줄 없음(낱말이 두 칸에 나뉘면 못 찾으니 find를 짧게)"
+    total = len(text)
+    offset = min(offset, total)
+    part = text[offset:offset + max_chars]
+    end = offset + len(part)
     # 첨부 이름도 사이트에서 온 글이라 끝 표시 안에 둔다
-    out = [NOTICE_WARNING, text, *(safe(f"첨부파일: {n} | {u}") for n, u in files)]
+    out = [NOTICE_WARNING, part, *(safe(f"첨부파일: {n} | {u}") for n, u in files)]
     if unread:
         out.append(safe("읽지 못한 첨부(직접 확인): " + ", ".join(unread)))
     out.append(NOTICE_END)
     out.append(f"원문: {view_url(kind, notice_id)}")
+    out.append(f"({total}자 중 {offset}~{end}" + (f" · 이어 보기 offset={end}" if end < total else "") + ")")
     return "\n".join(out)
 
 
@@ -318,7 +341,6 @@ def load_stamps():
     return rows, "2020년 기념우표만. 출처: 공공데이터포털 우정사업본부_우표정보 발행정보 https://www.data.go.kr/data/15070361/fileData.do"
 
 
-Query = Annotated[str, Field(max_length=100)]
 # 전국 도장은 어느 시·도에서나 쓰므로 시·도로 찾을 때 함께 나온다(화면과 같은 규칙)
 EVERYWHERE = "전국 서울 부산 대구 인천 광주 대전 울산 세종 경기 강원 충북 충남 전북 전남 경북 경남 제주"
 
@@ -331,7 +353,7 @@ def search_stamps(
     detail: Query = "",
     year_from: int | None = None,
     year_to: int | None = None,
-    limit: Annotated[int, Field(ge=1, le=200)] = 50,
+    limit: Annotated[int, Field(ge=1, le=200)] = 20,
 ) -> str:
     """과거 발행 우표를 여러 조건으로 찾는다. name=우표 명칭, designer=디자이너·원화작가 성명, design=디자인 내용,
     detail=우표번호·액면·종수·발행량·공고번호·발행일,
@@ -354,7 +376,7 @@ def search_stamps(
         head = f"- {r['발행일'] or '발행일 미정리(공고 ' + r.get('공고일', '') + ')'} | {r['이름']}"
         lines.append(" | ".join([head, *(f"{k} {r[k]}" for k in keys if r.get(k))]))
     count = f"{len(hits)}건" + (f" 중 {limit}건 표시" if len(hits) > limit else "")
-    return "\n".join([NOTICE_WARNING, *map(safe, lines or ["일치하는 우표 없음"]), NOTICE_END, f"({count}. 범위: {scope}. {collected(HISTORY_PATH if HISTORY_PATH.exists() else CSV_PATH)})"])
+    return links("\n".join([NOTICE_WARNING, *map(safe, lines or ["일치하는 우표 없음"]), NOTICE_END, f"({count}. 범위: {scope}. {collected(HISTORY_PATH if HISTORY_PATH.exists() else CSV_PATH)})"]))
 
 
 def collected(path):
@@ -392,7 +414,7 @@ def get_plan(year: int | None = None, keyword: Query = "") -> str:
         if wanted:
             lines += ["공고 이력:", *(f"  {n['공고일']} {n['종류']} {n['공고번호']} {n['원문']}" for n in p["이력"])]
     years = ", ".join(str(p["연도"]) for p in plans)
-    return "\n".join([NOTICE_WARNING, *map(safe, lines or ["일치하는 발행계획 없음"]), NOTICE_END, f"({count}건. 자료가 있는 해: {years}. {collected(HISTORY_PATH.with_name('plan_years.json'))})"])
+    return links("\n".join([NOTICE_WARNING, *map(safe, lines or ["일치하는 발행계획 없음"]), NOTICE_END, f"({count}건. 자료가 있는 해: {years}. {collected(HISTORY_PATH.with_name('plan_years.json'))})"]))
 
 
 @mcp.tool(annotations=ToolAnnotations(read_only_hint=True, destructive_hint=False, open_world_hint=False))
@@ -404,7 +426,7 @@ def search_postmarks(
     year_to: int | None = None,
     current_only: bool = False,
     region: Query = "",
-    limit: Annotated[int, Field(ge=1, le=200)] = 50,
+    limit: Annotated[int, Field(ge=1, le=200)] = 20,
 ) -> str:
     """과거와 현재의 우편날짜도장을 찾는다. name=도장 명칭, office=사용관서, designer=디자이너,
     year_from~year_to=사용 시작 연도. current_only=true면 지금 쓰거나 곧 쓰는 것만(종료일 없는 상시 도장 포함).
@@ -442,8 +464,8 @@ def search_postmarks(
     count = f"{len(hits)}건" + (f" 중 {limit}건 표시" if len(hits) > limit else "")
     if untimed := sum(not r["시작"] for r in hits):
         count += f", 이 가운데 기간을 못 읽은 공고 {untimed}건"
-    return "\n".join([NOTICE_WARNING, *map(safe, lines or ["일치하는 날짜도장 없음"]), NOTICE_END,
-                      f"({count}. {collected(HISTORY_PATH.with_name('postmarks.json'))}. 주말·공휴일은 우체국이 쉬어 소인을 받을 수 없음, 우표전시회장 현장만 예외)"])
+    return links("\n".join([NOTICE_WARNING, *map(safe, lines or ["일치하는 날짜도장 없음"]), NOTICE_END,
+                            f"({count}. {collected(HISTORY_PATH.with_name('postmarks.json'))}. 주말·공휴일은 우체국이 쉬어 소인을 받을 수 없음, 우표전시회장 현장만 예외)"]))
 
 
 @mcp.tool(annotations=ToolAnnotations(read_only_hint=True, destructive_hint=False, open_world_hint=False))
@@ -499,8 +521,11 @@ def search_offices(name: Query = "", limit: Annotated[int, Field(ge=1, le=200)] 
             text = f"{now}{v['시행일']}부터 {v['시간'] or '휴무 없음'}"
         return text + (" (시범)" if v.get("시범") else "") + (" (아직 확정 아님)" if v.get("예고") else "")
 
+    def basis(v):  # 어느 날짜의 공고·훈령을 근거로 한 시간인지
+        return f" ({v['공고일']} {'훈령' if 'law.go.kr' in v['원문'] else '공고'})" if v.get("공고일") else ""
+
     found = {k: v for k, v in data["lunch"].items() if key and ((by_name and key in k) or inside(k, v))}
-    lunch = [f"- {k}" + (f"({grades[k]})" if k in grades else "") + (f" 폐국한 곳({shut[k]})" if k in shut else f" 점심 휴무 {hours(v)}") + f" | 원문 {v['원문']}"
+    lunch = [f"- {k}" + (f"({grades[k]})" if k in grades else "") + (f" 폐국한 곳({shut[k]})" if k in shut else f" 점심 휴무 {hours(v)}{basis(v)}") + f" | 원문 {v['원문']}"
              for k, v in found.items()]
     unknown = [f"- {n}" + (f"({grades[n]})" if n in grades else "") + " 점심 자료 없음(닫을 수도 있음)"
                for n, gus in where.items() if n not in found and not shut_here(n, gus) and key
@@ -508,8 +533,8 @@ def search_offices(name: Query = "", limit: Annotated[int, Field(ge=1, le=200)] 
     rows = lunch + events + unknown
     lines = rows[:limit]
     count = f"점심 휴무 {len(lunch)}곳, 점심 자료 없음 {len(unknown)}곳, 개국·폐국 등 {len(events)}건" + (f" 중 {limit}줄 표시" if len(rows) > limit else "")
-    return "\n".join([NOTICE_WARNING, *map(safe, lines or ["일치하는 우체국 공고 없음"]), NOTICE_END,
-                      f"({count}. {collected(HISTORY_PATH.with_name('offices.json'))})"])
+    return links("\n".join([NOTICE_WARNING, *map(safe, lines or ["일치하는 우체국 공고 없음"]), NOTICE_END,
+                            f"({count}. {collected(HISTORY_PATH.with_name('offices.json'))})"]))
 
 
 @mcp.tool(annotations=ToolAnnotations(read_only_hint=True, destructive_hint=False, open_world_hint=False))
@@ -539,8 +564,8 @@ def search_mystamps(keyword: Query = "", region: Query = "", limit: Annotated[in
         period = f" · 판매 {r['판매시작']}~{r['판매끝']}" if r["판매시작"] else ""
         lines.append(f"- {r['작성일']} · {place} · {r['제목']}{period} · 원문 {r['원문']}")
     count = f"{len(hits)}건" + (f" 중 {limit}건 표시" if len(hits) > limit else "")
-    return "\n".join([NOTICE_WARNING, *map(safe, lines or ["일치하는 나만의 우표 소식 없음"]), NOTICE_END,
-                      f"({count}. 가격·수량은 원문(포스터)에서 확인. 자료 기준일 {data['기준일']})"])
+    return links("\n".join([NOTICE_WARNING, *map(safe, lines or ["일치하는 나만의 우표 소식 없음"]), NOTICE_END,
+                            f"({count}. 가격·수량은 원문(포스터)에서 확인. 자료 기준일 {data['기준일']})"]))
 
 
 @mcp.tool(annotations=ToolAnnotations(read_only_hint=True, destructive_hint=False, open_world_hint=False))
