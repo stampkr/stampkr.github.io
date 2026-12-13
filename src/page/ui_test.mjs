@@ -97,10 +97,11 @@ const tab = async v => { await click(`nav a[href="#${v}"]`); await sleep(60); };
 // ---- 자료에서 따로 계산한 기대값 ----
 const dated = D.stamps.filter(r => r["발행일"]);
 const squash = v => (v || "").replace(/\s/g, "").toLowerCase();
+const unsure = r => r["확인"] && r["끝"] === "9999-12-31";  // 끝난 날을 모르는 옛 도장은 지난 목록에만
 const open = new Map();  // 최근 공고와 전체 자료의 같은 도장은 한 번
 for (const r of [...D.marks, ...D.postmarks]) {
   const key = [squash(r["이름"]), r["시작"], squash(r["사용관서"])].join("|");
-  if (r["끝"] && r["끝"] >= TODAY && !open.has(key)) open.set(key, r);
+  if (r["끝"] && r["끝"] >= TODAY && !unsure(r) && !open.has(key)) open.set(key, r);
 }
 const lasting = r => r["끝"] === "9999-12-31" && r["시작"] <= TODAY;
 const current = [...open.values()].filter(r => !lasting(r));
@@ -108,7 +109,7 @@ const current = [...open.values()].filter(r => !lasting(r));
 const always = [...open.values()].filter(lasting)
   .filter((r, _, all) => r["사용관서"] || !all.some(x => x["사용관서"] && x["시작"] === r["시작"] && squash(x["이름"]) === squash(r["이름"])));
 const monthly = D.recent.filter(r => r["발행일"] >= TODAY.slice(0, 8) + "01");
-const past = D.postmarks.filter(r => !r["끝"] || r["끝"] < TODAY);
+const past = D.postmarks.filter(r => !r["끝"] || unsure(r) || r["끝"] < TODAY);
 const yearsOfStamps = [...new Set(dated.map(r => r["발행일"].slice(0, 4)))].sort().reverse();
 const has = (r, keys, word) => keys.some(k => String(r[k] || "").replace(/\s/g, "").toLowerCase().includes(word.toLowerCase()));
 const STAMP = ["이름", "디자인", "디자이너", "원화작가", "우표번호", "공고번호", "발행량", "종수"];
@@ -446,7 +447,7 @@ async function run() {
   })()`), [true, true]);
   check("첫 화면 바로 가기에 내 수집·지금 여기·우체국 소식이 있다", await js(`[...document.querySelectorAll("#homeLinks a.go[href^='#']")].map(a => a.getAttribute("href")).slice(4)`), ["#my", "#here", "#office"]);
   check("과거 검색: 2004년 이전은 한국우표포털 안내", await js(`[...document.querySelectorAll("#s-search a")].some(a => a.textContent === "한국우표포털" && a.href.startsWith("https://stamp.epost.go.kr/"))`), true);
-  check("지금 여기: 주말에만 휴무 안내", await js(`document.getElementById("restNote").hidden === !/[토일]/.test(week(todayIso))`), true);
+  check("지금 여기: 쉬는 날에만 휴무 안내", await js(`document.getElementById("restNote").hidden === !isRestDay(todayIso)`), true);
   check("검색 칩: 전체에 우체국 건수가 들어간다", await js(`(() => {
     const q = document.getElementById("q"); location.hash = "all"; q.value = "문산"; q.dispatchEvent(new Event("input"));
     const chips = [...document.querySelectorAll("#found button")].map(b => b.textContent), n = Number((chips.find(c => c.startsWith("우체국 ")) || "").replace("우체국 ", ""));
@@ -710,6 +711,7 @@ async function run() {
     lunchText(["12:00~13:00", "", false, "", "2020-01-06", null, false], new Date(2026, 11, 11, 14, 0))]`),
     ["점심 휴무 지금 11:30~12:30, 2099.1.5.(월)부터 12:00~13:00 · 지금 휴무 중", "점심 휴무 예정: 2099.1.5.(월)부터 12:00~13:00 (아직 확정 아님)", "점심 휴무 12:00~13:00"]);
   check("점심 시간 판정", await js(`[lunchNow("12:00~13:00", new Date(2026, 11, 11, 12, 30)), lunchNow("12:00~13:00", new Date(2026, 11, 11, 13, 0)), lunchNow("12:00~13:00", new Date(2026, 11, 13, 12, 30))]`), [true, false, false]);
+  check("평일 공휴일도 쉰다", await js(`[isRestDay("2026-12-25"), isRestDay("2026-12-24"), lunchNow("12:00~13:00", new Date(2026, 11, 25, 12, 30))]`), [true, false, false]);
   await js(`location.hash = "about"`); await sleep(100);
   await click("#openSheet");
   check("새 화면에서 조건창", await js(`document.getElementById("apply").textContent.includes("undefined")`), false);
@@ -721,6 +723,41 @@ async function run() {
   await click("#openMenu"); await click(".size button:nth-of-type(3)");
   check("글자 크기", await js(`[document.querySelector("main").style.zoom, document.querySelector("nav").style.zoom, localStorage.getItem("size")]`), ["1.3", "1.15", "1.3"]);
   await js(`localStorage.clear(); document.querySelector(".size button").click(); localStorage.clear(); document.getElementById("menu").close()`);
+  check("설문에 보내는 화면 값은 설문 선택지에 있는 것만", await js(`(() => {
+    const boxes = [...planYears.flatMap(p => p["항목"].map(i => planInfo(p, i))), ...DATA.stamps.filter(r => r["발행일"]).slice(0, 30).map(stampCard), ...marks.slice(0, 5).map(markCard)];
+    const sent = new Set(boxes.flatMap(e => [...e.querySelectorAll("a.report")]).map(a => new URL(a.href).searchParams.get("entry.574993868")));
+    return [...sent].filter(v => !["우표 (이달·과거검색)", "발행계획", "날짜도장"].includes(v));
+  })()`), []);
+  await js(`localStorage.clear(); localStorage.setItem("have|old|없어진도장|2020-01-01", '["서울|광화문"]')`);
+  await send("Page.navigate", { url: pathToFileURL(page).href }); await sleep(1500);
+  await js(`location.hash = "#my"`); await sleep(300);
+  check("목록에 없는 체크는 지우지 않고 알린다", await js(`(t => [t.includes("도장 1종 · 소인 1개 · 우체국 1곳"), t.includes("1종은 지금 목록에 없어"), localStorage.getItem("have|old|없어진도장|2020-01-01")])(document.getElementById("mySum").textContent)`), [true, true, '["서울|광화문"]']);
+  await js(`localStorage.clear()`);
+  check("같은 이름표를 쓰는 두 카드가 서로 기록을 덮지 않는다", await js(`(() => {
+    localStorage.clear();
+    const r = { "원문": "x", "이름": "시험", "시작": "2026-01-01", "사용관서": "가우체국, 나우체국" }, a = document.createElement("div"), b = document.createElement("div");
+    officeList(a, r); officeList(b, r);
+    a.querySelectorAll("button[aria-pressed]")[0].click(); b.querySelectorAll("button[aria-pressed]")[1].click();
+    const n = JSON.parse(localStorage.getItem(haveKey(r))).length;
+    localStorage.clear(); return n;
+  })()`), 2);
+  check("기록이 없으면 빈 백업 글을 만들지 않는다", await js(`(() => {
+    localStorage.clear(); const box = document.getElementById("backupText"); box.value = "옛 글"; document.getElementById("backup").click();
+    return [box.value, document.getElementById("backupNote").textContent];
+  })()`), ["옛 글", "백업할 기록이 없습니다."]);
+  check("끝난 날을 모르는 옛 도장은 상시로 보이지 않는다", await js(`(() => {
+    const r = { "원문": "x", "이름": "옛시험", "시작": "2010-01-01", "끝": FOREVER, "사용관서": "광화문", "확인": true };
+    const card = markCard(r).textContent;
+    return [card.includes("사용 여부 확인"), card.includes("지금 쓰는지 미확인"), card.includes("계속"), markCard({ ...r, "끝": "2011-01-01" }).textContent.includes("시작일만"),
+      always.some(unsure), marks.some(unsure), DATA.postmarks.filter(unsure).every(x => pastMarks.includes(x))];
+  })()`), [true, true, false, false, false, false, true]);
+  check("날짜 없는 도장 공고에 깨진 날짜가 안 나온다", await js(`markCard({ "원문": "x", "이름": "제목만", "시작": "", "끝": "", "공고일": "2020-01-01" }).textContent.includes("undefined")`), false);
+  await send("Emulation.setDeviceMetricsOverride", { width: 320, height: 700, deviceScaleFactor: 1, mobile: true });
+  check("좁은 화면에서 글자를 키워도 검색칸이 넓다", await js(`(() => {
+    const top = () => getComputedStyle(document.documentElement).scrollPaddingTop;  // 커진 머리말만큼 비워야 이동한 곳이 안 가린다
+    resize("1.3"); const w = document.getElementById("q").getBoundingClientRect().width, big = top(); resize("1"); return [w > 200, big, top()];
+  })()`), [true, "150px", "64px"]);
+  await send("Emulation.clearDeviceMetricsOverride");
   check("JS 오류", errors, []);
 }
 

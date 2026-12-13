@@ -117,8 +117,9 @@ def pieces(s, closing):
 
 
 def matches(text, keyword):
-    squash = text.replace(" ", "").lower()
-    return all(w.lower() in squash for w in keyword.split())
+    plain = lambda s: re.sub(r"(?<=\d),(?=\d\d\d)", "", s).lower()  # '2,900'은 '2900'으로도 찾는다(화면과 같게)
+    squash = plain(text.replace(" ", ""))
+    return all(plain(w) in squash for w in keyword.split())
 
 
 def parse_board(s, board):
@@ -327,11 +328,13 @@ def search_stamps(
     name: Query = "",
     designer: Query = "",
     design: Query = "",
+    detail: Query = "",
     year_from: int | None = None,
     year_to: int | None = None,
     limit: Annotated[int, Field(ge=1, le=200)] = 50,
 ) -> str:
     """과거 발행 우표를 여러 조건으로 찾는다. name=우표 명칭, designer=디자이너·원화작가 성명, design=디자인 내용,
+    detail=우표번호·액면·종수·발행량·공고번호·발행일,
     year_from~year_to=발행 연도(한 해만 찾으려면 둘 다 같은 값). 조건끼리는 모두 만족해야 하며,
     한 조건 안에서 쉼표는 '또는', 띄어쓰기는 '그리고'다. 예: designer="김미화, 신재용", year_from=2020."""
     rows, scope = load_stamps()
@@ -341,6 +344,7 @@ def search_stamps(
         return (any_match(r["이름"], name)
                 and any_match(f"{r.get('디자이너', '')} {r.get('원화작가', '')}", designer)
                 and any_match(r.get("디자인", ""), design)
+                and any_match(" ".join(str(r.get(k, "")) for k in ("우표번호", "액면", "종수", "발행량", "공고번호", "발행일")), detail)
                 and (year_from is None or year >= year_from) and (year_to is None or year <= year_to))
 
     hits = [r for r in rows if keep(r)]
@@ -350,7 +354,12 @@ def search_stamps(
         head = f"- {r['발행일'] or '발행일 미정리(공고 ' + r.get('공고일', '') + ')'} | {r['이름']}"
         lines.append(" | ".join([head, *(f"{k} {r[k]}" for k in keys if r.get(k))]))
     count = f"{len(hits)}건" + (f" 중 {limit}건 표시" if len(hits) > limit else "")
-    return "\n".join([NOTICE_WARNING, *map(safe, lines or ["일치하는 우표 없음"]), NOTICE_END, f"({count}. 범위: {scope})"])
+    return "\n".join([NOTICE_WARNING, *map(safe, lines or ["일치하는 우표 없음"]), NOTICE_END, f"({count}. 범위: {scope}. {collected(HISTORY_PATH if HISTORY_PATH.exists() else CSV_PATH)})"])
+
+
+def collected(path):
+    """답 끝에 붙이는 자료 수집일. 언제 자료인지 알 수 있게 한다."""
+    return f"자료 수집일 {date.fromtimestamp(path.stat().st_mtime)}" if path.exists() else "자료 수집일 모름"
 
 
 def load_collected(name):
@@ -383,7 +392,7 @@ def get_plan(year: int | None = None, keyword: Query = "") -> str:
         if wanted:
             lines += ["공고 이력:", *(f"  {n['공고일']} {n['종류']} {n['공고번호']} {n['원문']}" for n in p["이력"])]
     years = ", ".join(str(p["연도"]) for p in plans)
-    return "\n".join([NOTICE_WARNING, *map(safe, lines or ["일치하는 발행계획 없음"]), NOTICE_END, f"({count}건. 자료가 있는 해: {years})"])
+    return "\n".join([NOTICE_WARNING, *map(safe, lines or ["일치하는 발행계획 없음"]), NOTICE_END, f"({count}건. 자료가 있는 해: {years}. {collected(HISTORY_PATH.with_name('plan_years.json'))})"])
 
 
 @mcp.tool(annotations=ToolAnnotations(read_only_hint=True, destructive_hint=False, open_world_hint=False))
@@ -403,6 +412,9 @@ def search_postmarks(
     쉼표=또는, 띄어쓰기=그리고. 자료는 마지막으로 모은 시점 기준이다."""
     today = date.today().isoformat()
 
+    def unsure(r):  # 옛 공고에 시작일만 있고 폐지 공고를 못 찾은 도장
+        return r.get("확인") and r["끝"] == "9999-12-31"
+
     def usable_in(r):
         area = region_of(r["사용관서"], r["이름"])
         return EVERYWHERE if area == "전국" else area
@@ -412,22 +424,26 @@ def search_postmarks(
         return (any_match(r["이름"], name) and any_match(r["사용관서"], office) and any_match(r["디자이너"], designer)
                 and any_match(usable_in(r), region)
                 and (year_from is None or year >= year_from) and (year_to is None or year <= year_to)
-                and (not current_only or r["끝"] >= today))
+                and (not current_only or r["끝"] >= today and not unsure(r)))
 
     hits = [r for r in load_collected("postmarks.json") if keep(r)]
     if current_only:
         hits.sort(key=lambda r: r["끝"])
     lines = []
     for r in hits[:limit]:
-        end = "계속(종료일 없는 공고)" if r["끝"] == "9999-12-31" else r["끝"]
+        end = "끝난 날 미확인" if unsure(r) else "계속(종료일 없는 공고)" if r["끝"] == "9999-12-31" else r["끝"]
         period = f"{r['시작']}~{end}" if r["시작"] else f"사용기간 미정리(공고 {r['공고일']})"
         r = r | {"지역": region_of(r["사용관서"], r["이름"])}
-        extra = [f"{k} {r[k]}" for k in ("지역", "구분", "사용관서", "디자이너", "공고번호", "원문") if r.get(k)]
+        period += " (옛 공고라 지금 사용 여부 확인 필요)" if unsure(r) else ""
+        extra = [f"{'사용 우체국' if k == '사용관서' else k} {r[k]}" for k in ("지역", "구분", "사용관서", "디자이너", "공고번호", "원문") if r.get(k)]
         if r.get("명단") and len(hits) <= 3:  # 명단은 길어서 결과가 적을 때만
             extra.append("우체국 명단 " + " / ".join(f"{k}: {', '.join(v)}" for k, v in r["명단"].items()))
         lines.append(" | ".join([f"- {period}", r["이름"], *extra]))
     count = f"{len(hits)}건" + (f" 중 {limit}건 표시" if len(hits) > limit else "")
-    return "\n".join([NOTICE_WARNING, *map(safe, lines or ["일치하는 날짜도장 없음"]), NOTICE_END, f"({count})"])
+    if untimed := sum(not r["시작"] for r in hits):
+        count += f", 이 가운데 기간을 못 읽은 공고 {untimed}건"
+    return "\n".join([NOTICE_WARNING, *map(safe, lines or ["일치하는 날짜도장 없음"]), NOTICE_END,
+                      f"({count}. {collected(HISTORY_PATH.with_name('postmarks.json'))}. 주말·공휴일은 우체국이 쉬어 소인을 받을 수 없음, 우표전시회장 현장만 예외)"])
 
 
 @mcp.tool(annotations=ToolAnnotations(read_only_hint=True, destructive_hint=False, open_world_hint=False))
@@ -469,6 +485,11 @@ def search_offices(name: Query = "", limit: Annotated[int, Field(ge=1, le=200)] 
             and (e["날짜"] > data.get("listed", "") or e["이름"] not in where)}
     shut = {n: d for n, d in shut.items() if not any(e["이름"] == n and e["종류"] == "개국" and e["날짜"] >= d for e in data["events"])}
 
+    closed_by = {e["이름"]: e for e in data["events"] if e["종류"] == "폐국"}
+
+    def shut_here(n, gus):  # 지역 검색에서는 다른 지방청의 같은 이름 폐국을 따지지 않는다
+        return n in shut and (by_name or len(gus) == 1 or inside(n, closed_by[n]))
+
     def hours(v):  # 시행일 전에는 이전 시간이 지금 시간. 이전 시간을 모르면 예정만 쓴다
         if v.get("시행일", "") <= today:
             text = v["시간"] or "휴무 없음"
@@ -478,11 +499,17 @@ def search_offices(name: Query = "", limit: Annotated[int, Field(ge=1, le=200)] 
             text = f"{now}{v['시행일']}부터 {v['시간'] or '휴무 없음'}"
         return text + (" (시범)" if v.get("시범") else "") + (" (아직 확정 아님)" if v.get("예고") else "")
 
+    found = {k: v for k, v in data["lunch"].items() if key and ((by_name and key in k) or inside(k, v))}
     lunch = [f"- {k}" + (f"({grades[k]})" if k in grades else "") + (f" 폐국한 곳({shut[k]})" if k in shut else f" 점심 휴무 {hours(v)}") + f" | 원문 {v['원문']}"
-             for k, v in data["lunch"].items() if key and ((by_name and key in k) or inside(k, v))]
-    lines = (lunch + events)[:limit]
-    count = f"점심 휴무 {len(lunch)}곳, 개국·폐국 등 {len(events)}건" + (f" 중 {limit}줄 표시" if len(lunch + events) > limit else "")
-    return "\n".join([NOTICE_WARNING, *map(safe, lines or ["일치하는 우체국 공고 없음"]), NOTICE_END, f"({count})"])
+             for k, v in found.items()]
+    unknown = [f"- {n}" + (f"({grades[n]})" if n in grades else "") + " 점심 자료 없음(닫을 수도 있음)"
+               for n, gus in where.items() if n not in found and not shut_here(n, gus) and key
+               and ((by_name and key in n) or any(begins(parts(gu)) for gu in gus))]
+    rows = lunch + events + unknown
+    lines = rows[:limit]
+    count = f"점심 휴무 {len(lunch)}곳, 점심 자료 없음 {len(unknown)}곳, 개국·폐국 등 {len(events)}건" + (f" 중 {limit}줄 표시" if len(rows) > limit else "")
+    return "\n".join([NOTICE_WARNING, *map(safe, lines or ["일치하는 우체국 공고 없음"]), NOTICE_END,
+                      f"({count}. {collected(HISTORY_PATH.with_name('offices.json'))})"])
 
 
 @mcp.tool(annotations=ToolAnnotations(read_only_hint=True, destructive_hint=False, open_world_hint=False))

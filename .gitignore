@@ -1,4 +1,5 @@
-src/kr-stamp-mcp/data/
+src/kr-stamp-mcp/data/*
+!src/kr-stamp-mcp/data/stamps_2020.csv
 src/page/index.html
 src/page/live.json
 src/page/update.log

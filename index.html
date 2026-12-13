@@ -48,11 +48,13 @@ h1 a { display: inline-grid; place-items: center; width: 44px; height: 44px; bor
 .plan .info a { margin-right: 14px; color: var(--deep); font-weight: 700; }
 .plan .info h4 { margin: 0 0 4px; font-size: 14px; }
 .hint.rest { padding: 10px 14px; border-radius: 12px; background: #fff3e0; color: #7a3d00; font-weight: 800; }
+@media (prefers-color-scheme: dark) { .hint.rest { background: var(--amber); color: var(--amberInk); } }
 .btn.danger { color: var(--redInk); border-color: var(--redInk); }
 #wipeBox { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--line); }
 #wipeBox > summary { min-height: 44px; display: flex; align-items: center; color: var(--sub); font-weight: 800; cursor: pointer; }
 #officeHits > div { padding: 10px 14px; } #officeHits p { margin: 2px 0 4px; } #officeHits a { display: inline-block; min-height: 44px; margin-right: 14px; padding: 11px 0; color: var(--deep); font-weight: 800; }
 search { flex: 1; min-width: 0; } form { margin: 0; }
+header.big .wrap { flex-wrap: wrap; } header.big h1 { margin-right: auto; } header.big search { order: 1; flex-basis: 100%; }
 #q { width: 100%; min-height: 44px; padding: 0 36px 0 16px; font-size: 16px; border: 2px solid var(--deep); border-radius: 22px; background: var(--card); }
 #openSheet { flex: none; min-width: 58px; min-height: 44px; border: 1px solid var(--line); border-radius: 22px; background: var(--card); font-size: 14px; font-weight: 800; }
 #openMenu { flex: none; min-width: 44px; min-height: 44px; border: 1px solid var(--line); border-radius: 22px; background: var(--card); font-size: 18px; font-weight: 900; }
@@ -76,7 +78,7 @@ summary::-webkit-details-marker { display: none; }
 .when.soft { padding: 5px 0; border-radius: 10px; background: var(--soft); color: var(--deep); } .when.soft small { color: var(--deep); }
 .title { display: block; font-size: 16.5px; font-weight: 800; line-height: 1.4; letter-spacing: -.03em; }
 .meta { display: block; color: var(--sub); font-size: 14px; }
-.tag { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 9px; font-size: 12.5px; font-weight: 800; vertical-align: 1px; background: var(--soft); color: var(--deep); }
+.tag { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 9px; font-size: 14px; font-weight: 800; vertical-align: 1px; background: var(--soft); color: var(--deep); }
 .tag.plain { background: var(--gray); color: var(--sub); } .tag.warn { background: var(--amber); color: var(--amberInk); }
 .body { padding: 4px 14px 8px 72px; font-size: 15px; }
 .offices { margin-left: -58px; }
@@ -89,7 +91,7 @@ dt { color: var(--sub); } dd { margin: 0; }
 .plan h3 { margin: 14px 0 0; }
 .plan ol { margin: 0; padding: 0; list-style: none; }
 .plan ol li { padding: 8px 0; border-bottom: 1px solid var(--line); font-weight: 700; }
-.plan li small { display: block; color: var(--sub); font-size: 12.5px; font-weight: 400; }
+.plan li small { display: block; color: var(--sub); font-size: 14px; font-weight: 400; }
 .offices .head { font-weight: 800; color: var(--deep); }
 .offices summary { min-height: 44px; padding: 12px 0; }
 .offices summary::after { content: " ▾"; }
@@ -97,7 +99,7 @@ dt { color: var(--sub); } dd { margin: 0; }
 #setTabs { margin-bottom: 8px; } summary.btn { display: grid; place-items: center; margin-top: 8px; }
 .pick button { min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); font-size: 15px; }
 .pick button[aria-pressed="true"] { background: var(--deep); border-color: var(--deep); color: var(--on); font-weight: 800; }
-.pick button small, .rank { margin-left: 5px; font-size: 12px; font-weight: 700; color: var(--sub); }
+.pick button small, .rank { margin-left: 5px; font-size: 13px; font-weight: 700; color: var(--sub); }
 .pick button[aria-pressed="true"] small { color: var(--on); }
 .offices textarea { width: 100%; font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--sub); border-radius: 10px; }
 .menu a, .menu .size { display: block; min-height: 48px; padding: 12px 2px; border-bottom: 1px solid var(--line); color: var(--ink); text-decoration: none; font-weight: 800; }
@@ -105,7 +107,7 @@ dt { color: var(--sub); } dd { margin: 0; }
 .menu .size button[aria-pressed="true"] { background: var(--deep); border-color: var(--deep); color: var(--on); }
 .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; }
 .tiles button { min-height: 56px; padding: 4px 2px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); font-size: 14px; line-height: 1.3; white-space: nowrap; letter-spacing: -.5px; }
-.tiles button small { display: block; }
+.tiles button small { display: block; font-size: 13px; }
 .tiles button.part { background: var(--amber); color: var(--amberInk); font-weight: 800; }
 .tiles button.full { background: var(--deep); border-color: var(--deep); color: var(--on); font-weight: 900; }
 #yearList { flex-direction: column; }
@@ -124,6 +126,7 @@ dt { color: var(--sub); } dd { margin: 0; }
 .notes summary { min-height: 44px; padding: 12px 0; font-weight: 800; }
 .chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; scrollbar-width: none; }
 #found { flex-wrap: wrap; padding-top: 12px; padding-bottom: 0; }
+#yearTabs, #grades, #mapMode { flex-wrap: wrap; }
 #markTabs { padding-top: 12px; }
 #markTabs button { flex: 1; padding: 0 6px; }
 .picks { display: flex; gap: 8px; padding-bottom: 8px; }
@@ -160,7 +163,7 @@ label { display: block; color: var(--sub); font-size: 13px; }
 .fields input { width: 100%; min-height: 44px; padding: 8px 12px; font-size: 16px; border: 1px solid var(--sub); border-radius: 10px; background: var(--card); }
 :focus-visible { outline: 3px solid var(--deep); outline-offset: 2px; }
 .row > summary:focus-visible { outline-offset: -3px; }
-html { scroll-padding: 64px 0 80px; }
+html { scroll-padding: 64px 0 80px; } html.big { scroll-padding-top: 150px; }
 #q::placeholder { color: var(--sub); font-size: 14px; letter-spacing: -.02em; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 [hidden] { display: none !important; }
@@ -183,6 +186,7 @@ p, li, dd, .title, .meta { text-wrap: pretty; }
 <noscript><p class="alert">이 화면은 사파리 같은 웹 브라우저에서 열어야 목록이 보입니다.</p></noscript>
 <div id="warning" class="alert" role="alert" hidden></div>
 <p class="sr" role="status" id="status"></p>
+<p class="hint" id="noneNote" hidden>검색 결과가 없습니다. 조건을 줄여 보세요.</p>
 <div class="chips" id="found" role="group" aria-label="검색 결과 분류" hidden></div>
 <div class="chips" id="markTabs" role="group" aria-label="날짜도장 구분" hidden></div>
 <div class="picks" id="markPicks" hidden><select id="markArea" aria-label="지역"></select><select id="markYear" aria-label="시작연도"></select><button type="button" id="clearPicks" hidden>조건 해제</button></div>
@@ -206,7 +210,7 @@ p, li, dd, .title, .meta { text-wrap: pretty; }
 <h2>갈 날 <b></b></h2>
 <p class="hint">발행일, 날짜도장 첫날·마지막 날, 개국·폐국을 날짜순으로 모았습니다. 공고가 난 것만 나옵니다.</p>
 <div class="list"></div>
-<p class="hint empty" hidden>앞으로 정해진 날이 없습니다.</p>
+<p class="hint empty" hidden>앞으로 정해진 날이 없습니다. 조건을 넣었다면 줄여 보세요.</p>
 </section>
 
 <section data-view="month" id="s-month">
@@ -293,7 +297,8 @@ p, li, dd, .title, .meta { text-wrap: pretty; }
 </div>
 <div class="card">
 <h3>기록 백업·불러오기</h3>
-<p class="hint">기록은 이 기기에만 저장됩니다. 백업 글을 카톡 '나와의 채팅'이나 메모에 보관하세요. 아이폰은 사파리와 홈 화면 앱의 기록이 따로입니다. 옮길 때는 백업 글로 불러오세요.</p>
+<p class="hint">기록은 이 기기에만 저장됩니다. 아이폰은 홈 화면에 추가해서 쓰세요. 사파리로만 쓰면 오래 안 열 때 기록이 지워질 수 있습니다. 백업 글은 카톡 '나와의 채팅'이나 메모에 보관하세요. 사파리와 홈 화면 앱의 기록은 따로이니 옮길 때는 백업 글로 불러오세요.</p>
+<p class="hint" id="backupAt" hidden></p>
 <button type="button" class="btn" id="backup">백업 글 복사</button>
 <textarea id="backupText" rows="4" aria-label="백업 글" placeholder="불러올 때는 백업 글을 여기에 붙여 넣으세요"></textarea>
 <button type="button" class="btn" id="restore">붙여 넣은 글 불러오기</button>
@@ -347,14 +352,14 @@ p, li, dd, .title, .meta { text-wrap: pretty; }
 <h2>이용 안내</h2>
 <div class="card">
 <p><strong>만든이: 두부</strong> (네이버카페 '우표를 사랑하는 사람들' 개인 회원)</p>
-<h3>이용 안내</h3>
+<h3>꼭 읽어 주세요</h3>
 <ul><li>우정사업본부·우체국과 무관한 비공식 무료 화면입니다.</li><li>공개 공고를 자동으로 정리해 틀리거나 빠질 수 있습니다. 공고 원문과 우체국 안내가 우선합니다.</li><li>방문·거래 전에 꼭 확인하세요. 이 화면만 믿고 생긴 손해는 책임지기 어렵습니다.</li><li>예고 없이 바뀌거나 중단될 수 있습니다.</li></ul>
 <h3>개인정보 처리 안내</h3>
-<ul><li>회원가입이 없고, 만든이는 이 화면에서 방문자 정보를 모으지 않습니다.</li><li>보유 체크·방문 기록·글자 크기는 이 기기에만 저장됩니다. 브라우저 자료를 지우면 삭제됩니다.</li><li>위치는 버튼을 눌렀을 때만 기기 안에서 계산에 쓰며 저장·전송하지 않습니다.</li><li>'틀린 정보 알리기'를 누르면 해당 항목 이름('지금 여기'에서는 가까운 우체국 이름과 시·도)이 설문 주소에 담겨 구글에 전달됩니다.</li><li>의견 설문(구글 설문): 항목은 종류, 화면, 내용, 기기, 우사사 닉네임(선택). 목적은 오류 수정과 의견 반영. 처리 후 지체 없이, 늦어도 1년 안에 지웁니다. 다른 곳에 주지 않으며 구글 서버(국외)에 저장됩니다. 의견 설문을 열면 어느 화면에서 왔는지가 내용 칸에 미리 적히며, 지워도 됩니다.</li><li>열람·정정·삭제 요청은 의견 설문으로 보내 주세요. 담당: 만든이 '두부'.</li><li>화면은 GitHub Pages로 제공되며 GitHub가 보안 목적으로 접속 기록(IP 등)을 남길 수 있습니다.</li><li>지도·원문 링크를 누르면 해당 사이트의 방침이 적용됩니다.</li></ul>
+<ul><li>회원가입이 없고, 만든이는 이 화면에서 방문자 정보를 모으지 않습니다.</li><li>가진 곳·방문 기록·글자 크기는 이 기기에만 저장됩니다. 브라우저 자료를 지우면 삭제됩니다.</li><li>위치는 버튼을 눌렀을 때만 기기 안에서 계산에 쓰며 저장·전송하지 않습니다.</li><li>'틀린 정보 알리기'를 누르면 해당 항목 이름('지금 여기'에서는 가까운 우체국 이름과 시·도)이 설문 주소에 담겨 구글에 전달됩니다.</li><li>의견 설문(구글 설문): 항목은 종류, 화면, 내용, 기기, 우사사 닉네임(선택). 목적은 오류 수정과 의견 반영. 처리 후 지체 없이, 늦어도 1년 안에 지웁니다. 다른 곳에 주지 않으며 구글 서버(국외)에 저장됩니다. 의견 설문을 열면 어느 화면에서 왔는지가 내용 칸에 미리 적히며, 지워도 됩니다.</li><li>열람·정정·삭제 요청은 의견 설문으로 보내 주세요. 담당: 만든이 '두부'.</li><li>화면은 GitHub Pages로 제공되며 GitHub가 보안 목적으로 접속 기록(IP 등)을 남길 수 있습니다.</li><li>지도·원문 링크를 누르면 해당 사이트의 방침이 적용됩니다.</li></ul>
 <h3>출처</h3>
 <ul><li>우표·도장·우체국 공고: 우정사업본부 게시판(원문 링크 제공)</li><li>우체국 지도 위치: © OpenStreetMap contributors (ODbL)</li><li>총괄국·취급국 구분과 시·군·구별 우체국: 공공데이터포털 '전국 우체국 현황'(우정사업본부, 2026.8.31. 기준)</li></ul>
 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap 이용 조건</a>
-<a href="https://docs.google.com/forms/d/e/1FAIpQLSd0GozPhQIs2qhMzL83CsLR7qxO1Ahfmlj6ArzFsycKdqWFvA/viewform" target="_blank" rel="noopener">의견 · 삭제 요청</a>
+<a href="https://docs.google.com/forms/d/e/1FAIpQLSd0GozPhQIs2qhMzL83CsLR7qxO1Ahfmlj6ArzFsycKdqWFvA/viewform" target="_blank" rel="noopener">의견 보내기 · 틀린 정보 알리기 · 삭제 요청</a>
 </div>
 </section>
 
@@ -411,7 +416,13 @@ const DAY = 86400000, now = new Date(), thisYear = now.getFullYear();
 const today = Date.UTC(thisYear, now.getMonth(), now.getDate());
 const utc = s => { const [y, m, d] = s.split("-").map(Number); return Date.UTC(y, m - 1, d); };
 const week = s => "일월화수목금토"[new Date(utc(s)).getUTCDay()];
+// 토·일이 아닌 공휴일(출처: 천문연 달력자료 2026·2027). shortcut: 2027년까지만. 매년 6월 새 월력요항과 임시공휴일이 나오면 더한다
+const HOLIDAYS = new Set(["2026-01-01", "2026-02-16", "2026-02-17", "2026-02-18", "2026-03-02", "2026-05-01", "2026-05-05", "2026-05-25", "2026-06-03",
+  "2026-07-17", "2026-08-17", "2026-09-24", "2026-09-25", "2026-10-05", "2026-10-09", "2026-12-25", "2027-01-01", "2027-02-08", "2027-02-09", "2027-03-01", "2027-05-03", "2027-05-05", "2027-05-13",
+  "2027-07-19", "2027-08-16", "2027-09-14", "2027-09-15", "2027-09-16", "2027-10-04", "2027-10-11", "2027-12-27"]);
+const isRestDay = s => /[토일]/.test(week(s)) || HOLIDAYS.has(s);
 const day = s => { const [y, m, d] = s.split("-").map(Number); return `${y}.${m}.${d}.(${week(s)})`; };
+const when = s => /^\d{4}-\d\d-\d\d$/.test(s || "") ? day(s) : s || "";  // 날짜면 2026.12.4.(금) 꼴
 const short = s => s.slice(5).split("-").map(Number).join(".");
 const won = v => /^[\d,]+$/.test(v || "") ? v + "원" : v || "";
 const briefWon = v => (v || "").split(/원\s*[,/]|\s\/\s|,\s+/).length > 2 ? "여러 액면" : won(v);
@@ -433,7 +444,7 @@ function textOf(r, extra) {
   if (text !== undefined) return text;
   // 칸 사이는 \u0001로 나눠 두 칸에 걸쳐 일치하지 않게 한다. 화면 표기(500원, 2026.12.4)로도 찾는다.
   const dates = ["발행일", "시작", "끝"].map(k => r[k] && r[k] !== FOREVER && /^\d{4}-/.test(r[k]) ? `${day(r[k])} ${r[k].slice(0, 4)}년 ${Number(r[k].slice(5, 7))}월 ${Number(r[k].slice(8))}일` : "");
-  text = squash([...Object.entries(r).filter(([k]) => !["원문", "변경원문", "정리", "명단"].includes(k)).map(([, v]) => v === FOREVER ? "상시 계속" : v), won(r["액면"]), ...dates, extra].join("\u0001"));
+  text = squash([...Object.entries(r).filter(([k]) => !["원문", "변경원문", "정리", "명단"].includes(k)).map(([, v]) => v === FOREVER ? (r["확인"] ? "" : "상시 계속") : v), won(r["액면"]), ...dates, extra].join("\u0001"));
   texts.set(r, text);
   return text;
 }
@@ -525,7 +536,7 @@ function named(offices) {
 function officeList(body, r) {
   const names = named(r["사용관서"]), groups = DATA.lists[r["명단"]] || (names.length && { "": names });
   if (!groups) return;
-  const key = `have|${r["원문"]}|${r["이름"]}|${r["시작"]}`, total = Object.values(groups).reduce((n, v) => n + v.length, 0);
+  const key = haveKey(r), total = Object.values(groups).reduce((n, v) => n + v.length, 0);
   const few = total <= 5;  // 몇 곳 안 되면 접지 않고 바로 보여준다
   const box = add(body, few ? "div" : "details", "", "offices"), head = add(box, few ? "p" : "summary", "", "head");
   const label = () => { const n = placed(store.get(key)).length; head.textContent = `찍는 곳 ${total}곳${n ? ` · 가진 곳 ${n}` : ""}`; };
@@ -542,9 +553,10 @@ function officeList(body, r) {
         b.type = "button";
         b.setAttribute("aria-pressed", have.has(id));
         b.addEventListener("click", () => {
-          have.has(id) ? have.delete(id) : have.add(id);
-          b.setAttribute("aria-pressed", have.has(id));
-          if (!store.set(key, have)) note.textContent = "이 브라우저는 저장을 막고 있어 닫으면 사라집니다.";
+          const on = b.getAttribute("aria-pressed") !== "true", saved = store.get(key);  // 같은 이름표를 쓰는 다른 카드의 기록을 덮지 않는다
+          for (const set of [saved, have]) on ? set.add(id) : set.delete(id);
+          b.setAttribute("aria-pressed", on);
+          if (!store.set(key, saved)) note.textContent = "이 브라우저는 저장을 막고 있어 닫으면 사라집니다.";
           label();
         });
       }
@@ -579,7 +591,8 @@ const eventsOf = new Map();
 for (const e of OFFICES.events) eventsOf.set(e["이름"], [...(eventsOf.get(e["이름"]) || []), e]);
 function lunchNow(time, at) {
   const hm = String(at.getHours()).padStart(2, "0") + ":" + String(at.getMinutes()).padStart(2, "0"), [from, to] = time.split("~");
-  return at.getDay() % 6 !== 0 && hm >= from && hm < to;
+  const date = [at.getFullYear(), at.getMonth() + 1, at.getDate()].map(n => String(n).padStart(2, "0")).join("-");
+  return !isRestDay(date) && hm >= from && hm < to;
 }
 // 시행일 전에는 이전 시간이 지금 시간이다. 이전 시간을 모르면(null) 예정만 보여준다
 function lunchText([time, , trial, , from, before, draft], at = new Date()) {
@@ -613,7 +626,7 @@ function stampCard(r) {
   const change = changed.get(r["이름"] + "|" + date);
   const meta = [briefWon(r["액면"]), r["디자이너"]].filter(v => v && v !== "-").join(" · ");
   const [box, body] = row(date ? short(date) : "공고", date ? `${date.slice(0, 4)} ${week(date)}` : posted.slice(0, 4), "",
-    clean(r["이름"]), date ? meta : "원문 확인 · 공고 " + posted, change ? "변경" : "", "warn");
+    clean(r["이름"]), date ? meta : "원문 확인 · 공고 " + when(posted), change ? "변경" : "", "warn");
   table(body, [["발행일", date && day(date)], ...["종수", "액면", "발행량", "디자인", "디자이너", "원화작가", "우표번호", "공고번호"].map(k => [k, k === "액면" ? won(r[k]) : r[k]])], r["원문"],
     ["우표 (이달·과거검색)", `${clean(r["이름"])} · ${date || posted}`]);
   if (change) {
@@ -623,11 +636,13 @@ function stampCard(r) {
   return box;
 }
 const FOREVER = "9999-12-31";  // 종료일 없이 공고한 도장
+const unsure = r => r["확인"] && r["끝"] === FOREVER;  // 옛 공고에 시작일만 있고 폐지 공고를 못 찾은 도장
 const until = r => r["끝"] === FOREVER ? "계속" : r["끝"].slice(0, 4) === r["시작"].slice(0, 4) ? short(r["끝"]) : day(r["끝"]);
 function markCard(r) {
   const start = r["시작"] ? utc(r["시작"]) : 0, left = r["끝"] ? Math.round((utc(r["끝"]) - today) / DAY) : -1;
   let big = left + "일", small = "남음", tone = "soft";
   if (!r["끝"]) { big = "공고"; small = (r["공고일"] || "").slice(0, 4); tone = ""; }
+  else if (unsure(r)) { big = r["시작"].slice(0, 4); small = "시작"; tone = ""; }
   else if (left < 0) { big = short(r["시작"]); small = r["시작"].slice(0, 4); tone = ""; }
   else if (r["끝"] === FOREVER && start <= today) { big = "상시"; small = r["시작"].slice(0, 4) + "부터"; }
   else if (start > today) { big = Math.round((start - today) / DAY) + "일"; small = "뒤 시작"; tone = ""; }
@@ -636,11 +651,13 @@ function markCard(r) {
   const where = [r["지역"] && (r["지역"].includes(",") ? "여러 시·도" : r["지역"]), spots && spots + "곳"].filter(Boolean).join(" ");
   // 주말·공휴일은 우체국이 쉬어 소인이 안 된다. 우표전시회장 현장만 예외(2026-12-11 대표 확인)
   const fair = /전시회|우표전|전시장/.test(r["이름"] + r["사용관서"]);
-  const weekend = [["첫날", r["시작"]], ["마지막 날", r["끝"]]].filter(([, d]) => d && d !== FOREVER && utc(d) >= today && /[토일]/.test(week(d)));
+  const weekend = [["첫날", r["시작"]], ["마지막 날", r["끝"]]].filter(([, d]) => d && d !== FOREVER && utc(d) >= today && isRestDay(d));
+  const holiday = weekend.some(([, d]) => HOLIDAYS.has(d));
   const [box, body] = row(big, small, tone, clean(r["이름"]),
-    r["시작"] ? `${where ? where + " · " : ""}${day(r["시작"])} ~ ${until(r)}` : "원문 확인 · 공고 " + (r["공고일"] || ""), weekend.length && !fair ? "주말 휴무" : "", "warn");
-  if (weekend.length) add(body, "p", `${weekend.map(([what, d]) => `${what} ${day(d)}`).join(", ")}은 주말입니다. ${fair ? "우표전시회장 현장에서는 주말·공휴일에도 소인할 수 있습니다." : "주말·공휴일은 우체국이 쉬어 소인할 수 없습니다. 우표전시회장 현장만 예외입니다."}`, "hint");
-  table(body, [["사용기간", r["시작"] && `${day(r["시작"])} ~ ${r["끝"] === FOREVER ? "계속" : day(r["끝"])}`], ...["지역", "구분", "사용관서", "디자이너", "공고번호"].map(k => [k === "사용관서" ? "사용 우체국" : k, r[k]])], r["원문"],
+    r["시작"] ? `${where ? where + " · " : ""}${day(r["시작"])}${unsure(r) ? "부터" : " ~ " + until(r)}` : "원문 확인 · 공고 " + when(r["공고일"]), !r["끝"] ? "기간 확인 필요" : unsure(r) ? "사용 여부 확인" : weekend.length && !fair ? (holiday ? "공휴일 휴무" : "주말 휴무") : "", "warn");
+  if (weekend.length) add(body, "p", `${weekend.map(([what, d]) => `${what} ${day(d)}`).join(", ")}은 ${holiday ? "쉬는 날" : "주말"}입니다. ${fair ? "우표전시회장 현장에서는 주말·공휴일에도 소인할 수 있습니다." : "주말·공휴일은 우체국이 쉬어 소인할 수 없습니다. 우표전시회장 현장만 예외입니다."}`, "hint");
+  if (unsure(r)) add(body, "p", "옛 공고에는 시작일만 있습니다. 지금도 쓰는지 우체국에 확인하세요.", "hint");
+  table(body, [["사용기간", r["시작"] && (unsure(r) ? `${day(r["시작"])}부터 (지금 쓰는지 미확인)` : `${day(r["시작"])} ~ ${r["끝"] === FOREVER ? "계속" : day(r["끝"])}`)], ...["지역", "구분", "사용관서", "디자이너", "공고번호"].map(k => [k === "사용관서" ? "사용 우체국" : k, r[k]])], r["원문"],
     ["날짜도장", `${clean(r["이름"])} · ${r["시작"] || r["공고일"]}`]);
   maps(body, r["사용관서"], r["지역"]);
   officeList(body, r);
@@ -656,12 +673,12 @@ function planInfo(plan, i) {
   for (const r of issued) {
     add(box, "h4", `${clean(r["이름"])} · 발행공고 있음`);
     table(box, [["발행일", day(r["발행일"])], ...["종수", "액면", "발행량", "디자인", "디자이너", "원화작가", "우표번호", "공고번호"].map(k => [k, k === "액면" ? won(r[k]) : r[k]])], r["원문"],
-      ["우표 (발행계획)", `${clean(r["이름"])} · ${r["발행일"]}`]);
+      ["발행계획", `${clean(r["이름"])} · ${r["발행일"]}`]);
   }
   if (!issued.length) {
     const last = [...plan["이력"]].sort((a, b) => b["공고일"].localeCompare(a["공고일"]))[0];
     add(box, "p", i["표시"].some(m => m.endsWith("발행")) ? "발행된 우표인데 우표 목록에서 같은 이름을 찾지 못했습니다. 날짜도장·과거검색에서 찾아 보세요." : "아직 발행공고가 없습니다. 발행공고가 나면 우표 정보가 이 자리에 나옵니다.", "hint");
-    table(box, [["발행 시기", i["날짜"] ? day(i["날짜"]) : i["월"] ? i["월"] + "월" : "미정"], ["종수", i["종수"]], ["비고", i["비고"]], ["계획 구분", plan["상태"] === "확정" ? "확정 계획" : "확정 전 계획"], ["계획 최종 반영", plan["최종반영"]]], last && last["원문"],
+    table(box, [["발행 시기", i["날짜"] ? day(i["날짜"]) : i["월"] ? i["월"] + "월" : "미정"], ["종수", i["종수"]], ["비고", i["비고"]], ["계획 구분", plan["상태"] === "확정" ? "확정 계획" : "확정 전 계획"], ["계획 최종 반영", when(plan["최종반영"])]], last && last["원문"],
       ["발행계획", `${plan["연도"]}년 ${i["내역"]}`]);
   }
   return box;
@@ -674,7 +691,7 @@ function planCard([plan, items]) {
   const title = add(box, "h2", plan["연도"] + "년 기념우표");
   add(title, "span", sure ? "확정 계획" : "확정 전", "tag " + (sure ? "" : "plain"));
   add(box, "p", [plan["항목"].length ? `계획 ${plan["항목"].length}건` : "목록은 원문에서 확인", sure && plan["연도"] === thisYear ? `날짜가 남은 발행 ${left}건` : "",
-    `최종 반영 ${plan["최종반영"]}`].filter(Boolean).join(" · "));
+    `최종 반영 ${when(plan["최종반영"])}`].filter(Boolean).join(" · "));
   let month, list;
   for (const i of items) {
     if (!list || i["월"] !== month) {
@@ -699,7 +716,7 @@ function planCard([plan, items]) {
   add(history, "summary", `공고 이력 ${plan["이력"].length}건`);
   const ul = add(history, "ul");
   for (const n of plan["이력"]) {
-    const li = add(ul, "li", `${n["공고일"]} ${n["종류"]}` + (n["건수"] ? ` ${n["건수"]}건 ` : " "));
+    const li = add(ul, "li", `${when(n["공고일"])} ${n["종류"]}` + (n["건수"] ? ` ${n["건수"]}건 ` : " "));
     link(li, n["원문"], n["공고번호"] || "원문");
   }
   return box;
@@ -710,13 +727,13 @@ const markKey = r => (utc(r["시작"]) > today ? "1" + r["시작"] : "0" + r["�
 const open = new Map();
 for (const r of [...DATA.marks, ...DATA.postmarks]) {
   const key = squash(r["이름"]) + "|" + r["시작"] + "|" + squash(r["사용관서"]);
-  if (r["끝"] && utc(r["끝"]) >= today && !open.has(key)) open.set(key, r);
+  if (r["끝"] && utc(r["끝"]) >= today && !unsure(r) && !open.has(key)) open.set(key, r);
 }
 const lasting = r => r["끝"] === FOREVER && utc(r["시작"]) <= today;
 const marks = [...open.values()].filter(r => !lasting(r)).sort((a, b) => markKey(a).localeCompare(markKey(b)));
 const always = [...open.values()].filter(lasting)
   .filter((r, i, all) => r["사용관서"] || !all.some(x => x["사용관서"] && x["시작"] === r["시작"] && squash(x["이름"]) === squash(r["이름"]))).sort((a, b) => b["시작"].localeCompare(a["시작"]));
-const pastMarks = DATA.postmarks.filter(r => !r["끝"] || utc(r["끝"]) < today);
+const pastMarks = DATA.postmarks.filter(r => !r["끝"] || unsure(r) || utc(r["끝"]) < today);
 const planYears = DATA.planYears;
 // 소인 받으러 갈 날: 발행일, 도장 첫날·마지막 날
 const todayIso = new Date(today).toISOString().slice(0, 10);
@@ -781,7 +798,7 @@ function chips(id, choices, current, pick) {
     return b;
   }));
   box.scrollLeft = at;
-  if (focused >= 0) box.children[focused].focus({ preventScroll: true });
+  if (focused >= 0) box.children[focused]?.focus({ preventScroll: true });
 }
 // 조건이 있으면 맞는 해를 모두, 없으면 고른 해만 보여준다
 function plans(filtering) {
@@ -835,9 +852,10 @@ function home() {
 }
 function show() {
   wipeReady();  // 화면을 옮기면 지우기 확인을 처음으로
+  $("noneNote").hidden = true;
   const v = view(), filtering = IDS.some(id => $(id).value.trim()), brief = v === "all" && !filtering;
-  $("restNote").hidden = !/[토일]/.test(week(todayIso));
-  $("restNote").textContent = `오늘은 ${week(todayIso)}요일이라 우체국이 쉽니다. 소인은 우표전시회장에서만 받습니다. 공휴일도 같습니다.`;
+  $("restNote").hidden = !isRestDay(todayIso);
+  $("restNote").textContent = `오늘은 ${HOLIDAYS.has(todayIso) ? "공휴일이라" : week(todayIso) + "요일이라"} 우체국이 쉽니다. 소인은 우표전시회장에서만 받습니다. 공휴일도 같습니다.`;
   $("q").placeholder = v === "office" ? "우체국 점심시간" : "우표·도장·우체국 검색";
   $("q").setAttribute("aria-label", v === "office" ? "우체국 이름이나 지역으로 점심시간 찾기" : "우표·발행계획·날짜도장·우체국 통합 검색");
   const inArea = r => !area || (r["지역"] ? r["지역"].split(", ").includes(area) || (r["지역"] === "전국" && !["해외", "미확인"].includes(area)) : area === "미확인");
@@ -894,7 +912,9 @@ function show() {
   // 통합 검색에서는 빈 구역을 접는다(모두 비면 안내를 남긴다)
   if (v === "all" && filtering) {
     const sections = [...document.querySelectorAll("section[data-view]:not(.extra):not(#s-go)")];
-    if (sections.some(s => s.querySelector(".list").childElementCount)) for (const s of sections) s.hidden = !s.querySelector(".list").childElementCount;
+    const any = sections.some(s => s.querySelector(".list").childElementCount);
+    for (const s of sections) s.hidden = !s.querySelector(".list").childElementCount;
+    $("noneNote").hidden = any;
   }
   if (!top.length) $("s-offices").hidden = true;  // 모두 비어 안내만 남는 때도 빈 우체국 제목은 숨긴다
   // 날짜도장 탭은 셋 중 하나만. 검색 중 고른 칸이 비면 결과가 있는 칸을 보여준다.
@@ -993,12 +1013,14 @@ $("toHome").addEventListener("click", e => { e.preventDefault(); for (const id o
 for (const a of document.querySelectorAll("nav a")) a.addEventListener("click", () => { if (a.hash === "#" + view()) scrollTo(0, 0); });
 
 $("since").textContent = `${thisYear}년 ${now.getMonth() + 1}월 1일 이후 발행한 우표입니다. 지난 우표는 과거검색에서 보세요.`;
-$("built").textContent = DATA.built ? `자료 기준 ${DATA.built}.` : "";
-// 갱신이 손작업이라 오래된 화면은 알려 준다
+$("built").textContent = DATA.built ? `자료 기준 ${day(DATA.built.slice(0, 10))} ${DATA.built.slice(11)}.` : "";
+// 서버 갱신이 멈춰 화면이 오래되면 알려 준다
 const age = DATA.built ? Math.round((today - utc(DATA.built.slice(0, 10))) / DAY) : 0;
 if (age > 7) { $("warning").hidden = false; add($("warning"), "p", `자료를 만든 지 ${age}일 지났습니다. 새 공고는 아래 출처에서 확인하세요.`); }
+// sw.js가 저장본을 보여줄 때 body에 표시를 붙인다
+if (document.body.dataset.saved !== undefined && DATA.built) { $("warning").hidden = false; add($("warning"), "p", `저장해 둔 화면입니다(자료 기준 ${day(DATA.built.slice(0, 10))} ${DATA.built.slice(11)}). 통신이 느리거나 끊겼을 수 있습니다. 잠시 뒤 다시 열어 주세요.`); }
 function notices(parent, list) {
-  for (const [date, title, url] of list) { const li = add(parent, "li", date + " "); link(li, url, title); }
+  for (const [date, title, url] of list) { const li = add(parent, "li", when(date) + " "); link(li, url, title); }
 }
 $("check").querySelector("summary").textContent = `직접 확인할 공고(변경 공고 등) ${DATA.check.length}건`;
 notices($("check").querySelector("ul"), DATA.check);
@@ -1012,7 +1034,7 @@ const savedKeys = prefix => { try { return Object.keys(localStorage).filter(k =>
 const haveKeys = () => savedKeys("have|");
 function collection() {
   const known = new Map();
-  for (const r of [...DATA.postmarks, ...DATA.marks]) known.set(`have|${r["원문"]}|${r["이름"]}|${r["시작"]}`, r);
+  for (const r of [...DATA.postmarks, ...DATA.marks]) known.set(haveKey(r), r);
   const keys = haveKeys(), offices = new Set(), areas = {}, byGrade = {};
   let checks = 0;
   for (const k of keys) for (const id of placed(store.get(k))) {
@@ -1029,6 +1051,9 @@ function collection() {
   if (!keys.length) add(sum, "a", "날짜도장 보러 가기").href = "#marks";
   if (checks) add(sum, "p", "우체국 수(지방청별): " + Object.entries(areas).sort((a, b) => b[1] - a[1]).map(([a, n]) => `${a} ${n}`).join(" · "), "hint");
   if (checks) add(sum, "p", "등급별: " + Object.entries(byGrade).sort((a, b) => b[1] - a[1]).map(([g, n]) => `${g} ${n}`).join(" · "), "hint");
+  // 공고가 바뀌거나 잠깐 빠져 목록에서 못 찾는 체크는 옮기거나 지우지 않고 이름만 알린다(다른 도장에 잘못 붙이지 않게)
+  const lost = keys.filter(k => !known.has(k)).map(k => k.split("|")).map(([, , name, start]) => clean(name) + (start ? ` (${day(start)}부터)` : ""));
+  if (lost.length) add(sum, "p", `이 가운데 ${lost.length}종은 지금 목록에 없어 아래에 보이지 않습니다: ${lost.join(", ")}. 기록은 지우지 않았습니다.`, "hint");
   const visits = savedKeys("visit|").flatMap(k => {
     const all = [...store.get(k)], [, sido, name] = k.split("|");
     return all.filter(isDate).map(d => [d, sido, name, all.filter(x => x.startsWith(d + "|")).map(x => x.split("|").slice(2).join("|"))]);
@@ -1083,7 +1108,7 @@ function toggleVisit(p, i) {
   if (keys.some(k => [...store.get(k)].some(isDate))) { tell(`${p.name}: 날짜 기록은 '지난 방문 추가'에서 지웁니다`); return; }
   const ok = keys.length ? keys.every(k => { const set = store.get(k); set.delete(UNKNOWN); return store.set(k, set); })
     : store.set(own, store.get(own).add(UNKNOWN));
-  if (!ok) { tell("이 브라우저는 저장을 막고 있습니다."); return; }
+  if (!ok) { tell("이 브라우저는 저장을 막고 있어 저장하지 못했습니다."); return; }
   const top = $("mapPick").children[i].getBoundingClientRect().top;
   collection();
   const next = $("mapPick").children[i];  // 위쪽 요약이 늘어도 누른 자리가 그대로 있게
@@ -1239,7 +1264,7 @@ function showYear() {
     b.addEventListener("click", () => {
       if (group.some(x => placed(store.get(haveKey(x))).length)) { $("yearSum").textContent = "우체국을 고른 기록이 있어 여기서는 지우지 않습니다. 아래 도장 카드의 '찍는 곳'에서 바꾸세요."; return; }
       const saved = on ? group.every(x => { const set = store.get(haveKey(x)); set.delete(OWN); return store.set(haveKey(x), set); }) : store.set(haveKey(r), new Set([OWN]));
-      if (!saved) { $("yearSum").textContent = "이 브라우저는 저장을 막고 있습니다."; return; }
+      if (!saved) { $("yearSum").textContent = "이 브라우저는 저장을 막고 있어 저장하지 못했습니다."; return; }
       collection();
       $("yearList").children[i]?.focus({ preventScroll: true });
     });
@@ -1277,11 +1302,21 @@ $("wipe").addEventListener("click", () => {
   $("wipeNote").textContent = "내 기록을 모두 삭제했습니다.";
 });
 $("wipeBox").addEventListener("toggle", () => { $("wipeNote").textContent = ""; wipeReady(); });
+function backupAt() {
+  let at = ""; try { at = localStorage.getItem("backupAt") || ""; } catch {}
+  $("backupAt").hidden = !at; $("backupAt").textContent = at && `마지막 백업 글 복사: ${day(at)}`;
+}
+backupAt();
 $("backup").addEventListener("click", () => {
-  const text = JSON.stringify(Object.fromEntries([...haveKeys(), ...savedKeys("visit|")].map(k => [k, [...store.get(k)]])));
+  const keys = [...haveKeys(), ...savedKeys("visit|")];
+  if (!keys.length) { $("backupNote").textContent = "백업할 기록이 없습니다."; return; }  // 빈 글로 옛 백업을 덮지 않게
+  const text = JSON.stringify(Object.fromEntries(keys.map(k => [k, [...store.get(k)]])));
   $("backupText").value = text;
   $("backupText").select();
-  const done = ok => { $("backupNote").textContent = ok ? "복사했습니다. 카톡 '나와의 채팅'에 붙여 두세요." : "위 글을 길게 눌러 복사하세요."; };
+  const done = ok => {
+    $("backupNote").textContent = ok ? "복사했습니다. 카톡 '나와의 채팅'에 붙여 두세요." : "위 글을 길게 눌러 복사하세요.";
+    if (ok) { try { localStorage.setItem("backupAt", todayIso); } catch {} backupAt(); }
+  };
   navigator.clipboard ? navigator.clipboard.writeText(text).then(() => done(true), () => done(false)) : done(false);
 });
 // 불러오기는 기존 기록에 더하기만 한다(지우지 않는다)
@@ -1346,7 +1381,7 @@ function spotId(r, key, sido) {
     if (name) return office + "|" + name;
   }
 }
-const stampsOn = (o, date) => [...open.values(), ...pastMarks].filter(r => r["시작"] && r["시작"] <= date && date <= r["끝"] && spotId(r, o.key, o.sido));
+const stampsOn = (o, date) => [...open.values(), ...pastMarks].filter(r => r["시작"] && r["시작"] <= date && date <= r["끝"] && !unsure(r) && spotId(r, o.key, o.sido));
 function visitEditor(box, o, date, changed = () => {}) {
   const key = `visit|${o.sido}|${o.key}`, when = date === todayIso ? "오늘" : day(date);
   const b = add(box, "button", "", "btn"), more = add(box, "div");
@@ -1367,7 +1402,7 @@ function visitEditor(box, o, date, changed = () => {}) {
         sure = false;
         c.setAttribute("aria-pressed", on);
         // 고른 도장은 '가진 곳'에도 넣는다. 잘못 눌러 해제해도 가진 곳은 지우지 않는다
-        if (on && r) { const have = `have|${r["원문"]}|${r["이름"]}|${r["시작"]}`; store.set(have, store.get(have).add(spotId(r, o.key, o.sido))); }
+        if (on && r) { const have = haveKey(r); store.set(have, store.get(have).add(spotId(r, o.key, o.sido))); }
         if (!save(set)) warn();
       });
     }
@@ -1379,7 +1414,7 @@ function visitEditor(box, o, date, changed = () => {}) {
     b.setAttribute("aria-pressed", on);
     more.replaceChildren();
     if (!on) return;
-    if (/[토일]/.test(week(date))) add(more, "p", "주말은 우체국 휴무일입니다. 우표전시회장에서 받은 소인일 때 남기세요.", "hint");
+    if (isRestDay(date)) add(more, "p", "주말·공휴일은 우체국 휴무일입니다. 우표전시회장에서 받은 소인일 때 남기세요.", "hint");
     picks("받은 도장 (고르면 '가진 곳'에도 표시)", "도장", [...stampsOn(o, date).map(r => [clean(r["이름"]) + (r["시작"] === date ? " (첫날)" : ""), r]), ["일반 일부인"]]);
     picks("무엇에 받았나", "받은것", GOT.map(g => [g]));
   };
@@ -1422,7 +1457,7 @@ function showNearby(lat, lon) {
   }));
 }
 const gps = { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 };
-const gpsFail = e => { $("hereNote").textContent = e.code === 1 ? "위치 사용이 거절됐습니다. 아이폰 설정에서 위치를 허용해 주세요." : "위치를 알 수 없습니다. 잠시 뒤 다시 눌러 주세요."; };
+const gpsFail = e => { $("hereNote").textContent = e.code === 1 ? "위치 사용이 거절됐습니다. 아이폰 설정에서 위치를 허용하세요." : "위치를 알 수 없습니다. 잠시 뒤 다시 눌러 주세요."; };
 $("locate").addEventListener("click", () => {
   if (!navigator.geolocation) { $("hereNote").textContent = "이 브라우저는 위치를 쓸 수 없습니다."; return; }
   $("hereNote").textContent = "위치를 확인하는 중…";
@@ -1484,7 +1519,7 @@ function findPast() {
     b.textContent = `${o.key} (${o.sido || "목록에 없음"})`;
     b.addEventListener("click", () => {
       $("pastEdit").replaceChildren();
-      if (!isDate(date) || date > todayIso) { add($("pastEdit"), "p", "오늘이나 지난 날짜를 골라 주세요.", "hint"); return; }
+      if (!isDate(date) || date > todayIso) { add($("pastEdit"), "p", "오늘이나 지난 날짜를 고르세요.", "hint"); return; }
       add($("pastEdit"), "p", `${o.key} · ${day(date)}`, "near");
       visitEditor($("pastEdit"), o, date, collection);
     });
@@ -1612,15 +1647,16 @@ $("lunchQ").addEventListener("input", () => {
   const found = lunchFind($("lunchQ").value), list = $("lunchList");
   list.replaceChildren();
   // 한 시·군은 모두 보여야 한다(가장 많은 창원시가 64곳)
-  if (found.length > 100) add(list, "li", `${found.length}곳 중 100곳만 보입니다. 시·군·구나 이름을 더 적어 주세요.`);
+  if (found.length > 100) add(list, "li", `${found.length}곳 중 100곳만 보입니다. 시·군·구나 이름을 더 적으세요.`);
   for (const r of found.slice(0, 100)) lunchRow(list, r, "li");
-  if ($("lunchQ").value.trim() && !found.length) add(list, "li", "찾는 우체국이 없습니다. 시·군·구(예: 파주시)나 우체국 이름을 적어 주세요.");
+  if ($("lunchQ").value.trim() && !found.length) add(list, "li", "찾는 우체국이 없습니다. 시·군·구(예: 파주시)나 우체국 이름을 적으세요.");
 });
 // ---- 메뉴·글자 크기
 const SIZES = [["1", "보통"], ["1.15", "크게"], ["1.3", "아주 크게"]];
 function resize(value) {
-  for (const e of [document.querySelector("main"), $("menu"), $("sheet")]) e.style.zoom = value;
+  for (const e of [document.querySelector("header .wrap"), document.querySelector("main"), $("menu"), $("sheet")]) e.style.zoom = value;
   document.querySelector("nav").style.zoom = Math.min(value, 1.15);  // 탭 6개가 줄바꿈되지 않는 한계
+  for (const el of [document.documentElement, document.querySelector("header")]) el.classList.toggle("big", value > 1);  // 좁은 화면에서 검색어가 안 보이지 않게
   for (const e of [$("menu"), $("sheet")]) e.style.maxHeight = 88 / value + "vh";  // 확대해도 창 위가 잘리지 않게
   for (const b of document.querySelectorAll(".size button")) b.setAttribute("aria-pressed", b.value === value);
 }

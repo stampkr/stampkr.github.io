@@ -13,8 +13,8 @@ SITE = Path(os.environ.get("STAMP_SITE") or HERE.parent / "우표안내_배포")
 LOG = HERE / "update.log"
 URL = "https://stampkr.github.io/"
 KEYS = ("stamps", "postmarks", "planYears")
-PAGE_SOURCES = ("build.py", "collect.py", "plans.py", "hwp5.py", "offices.py", "offices_geo.json", "offices_list.json", "offices_fix.json", "mystamp.py", "template.html", "ui_test.mjs", "update.py", "check.py", "watch.py")
-MCP_SOURCES = ("server.py", "server.py.lock", "region.py", "test_server.py", "LICENSE", "README.md")
+PAGE_SOURCES = ("build.py", "collect.py", "plans.py", "hwp5.py", "offices.py", "offices_geo.json", "offices_list.json", "offices_fix.json", "mystamp.py", "template.html", "ui_test.mjs", "update.py", "check.py", "watch.py", "sw_test.mjs")
+MCP_SOURCES = ("server.py", "server.py.lock", "region.py", "test_server.py", "LICENSE", "README.md", "data/stamps_2020.csv")  # csv는 공개 자료라 함께 올린다
 
 
 def counts(html):
@@ -43,6 +43,11 @@ def run(*args, cwd=HERE):
     return p.stdout
 
 
+def failed(what, e):
+    """watch.py가 찾는 앞말이 잘리지 않게 오류 글만 자른다."""
+    return f"{what} 자료 갱신 실패(이전 자료 사용): {str(e)[-500:]}"
+
+
 def update(push):
     before = counts(run("git", "show", "HEAD:index.html", cwd=SITE))
     for args in (["build.py"], ["collect.py"], ["plans.py"]):
@@ -50,11 +55,11 @@ def update(push):
     try:  # 우체국 점심·개국·폐국을 못 읽어도 우표 갱신은 이어 간다
         say(run(sys.executable, "-B", "offices.py")[-600:])
     except RuntimeError as e:
-        say(f"우체국 자료 갱신 실패(이전 자료 사용): {e}"[-600:])
+        say(failed("우체국", e))
     try:  # 나만의 우표 소식도 못 읽으면 이전 자료로 이어 간다
         say(run(sys.executable, "-B", "mystamp.py")[-600:])
     except RuntimeError as e:
-        say(f"나만의 우표 자료 갱신 실패(이전 자료 사용): {e}"[-600:])
+        say(failed("나만의 우표", e))
     say(run(sys.executable, "-B", "build.py", "page")[-600:])
     after = counts((SITE / "index.html").read_text(encoding="utf-8"))
     if shrunk(before, after):
@@ -81,7 +86,8 @@ def release(message):
     for folder, source, names in (("page", HERE, PAGE_SOURCES), ("kr-stamp-mcp", HERE.parent / "kr-stamp-mcp", MCP_SOURCES)):
         target = SITE / "src" / folder
         target.mkdir(parents=True, exist_ok=True)
-        for name in names:  # 서버 갱신에 필요한 원본만. 자료·기록 파일은 올리지 않는다
+        for name in names:  # 서버 갱신에 필요한 원본만. 모은 자료·기록 파일은 올리지 않는다
+            (target / name).parent.mkdir(exist_ok=True)
             shutil.copyfile(source / name, target / name)
     run(sys.executable, "-B", "build.py", "keep")  # 화면 틀만 새로, 자료는 방금 받은 공개본 그대로
     say(run(sys.executable, "-B", "check.py"))
@@ -108,6 +114,7 @@ def test():
     assert not shrunk({"lunch": 100}, {"lunch": 90}) and shrunk({"lunch": 100}, {"lunch": 0}) == ["lunch 100→0"]
     old = {"stamps": 100, "postmarks": 100, "planYears": 10}
     assert not shrunk(old, old | {"stamps": 98}) and shrunk(old, old | {"stamps": 97, "planYears": 9}) == ["stamps 100→97", "planYears 10→9"]
+    assert failed("우체국", "x" * 2000).startswith("우체국 자료 갱신 실패")
     print("OK")
 
 

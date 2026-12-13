@@ -114,6 +114,7 @@ def search_cases():
             assert "명산" in s.search_stamps(design="금강")
             assert "1건 중" not in s.search_stamps(year_from=2010, year_to=2010) and "옛 공고" in s.search_stamps(year_from=2010, year_to=2010)
             assert "3건 중 1건" in s.search_stamps(limit=1)
+            assert s.matches("액면 2,900원", "2900") and s.matches("액면 2900원", "2,900") and not s.matches("1, 2종", "12")
             expect_error(s.get_plan, "아직 모은 자료")
             item = {"발행일": "6.16.(화)", "날짜": "2026-06-16", "월": 6, "내역": "블랙핑크", "종수": "10", "비고": "", "표시": ["추가"]}
             note = {"공고일": "2026-06-11", "종류": "변경", "공고번호": "n1", "원문": "u", "건수": 1}
@@ -130,6 +131,10 @@ def search_cases():
             assert "1건" in s.search_postmarks(region="부산") and "1건" in s.search_postmarks(region="전국") and "0건" in s.search_postmarks(region="해외")
             (s.HISTORY_PATH.with_name("postmarks.json")).write_text(json.dumps([mark | {"이름": "상시도장", "시작": "2020-01-01", "끝": "9999-12-31"}], ensure_ascii=False), encoding="utf-8")
             assert "계속(종료일 없는 공고)" in s.search_postmarks(current_only=True)
+            (s.HISTORY_PATH.with_name("postmarks.json")).write_text(json.dumps([mark | {"이름": "옛상시", "시작": "2010-01-01", "끝": "9999-12-31", "확인": True}], ensure_ascii=False), encoding="utf-8")
+            assert "옛상시" not in s.search_postmarks(current_only=True) and "끝난 날 미확인" in s.search_postmarks()
+            (s.HISTORY_PATH.with_name("postmarks.json")).write_text(json.dumps([mark | {"이름": "옛폐지", "시작": "2004-01-01", "끝": "2010-05-01", "확인": True}], ensure_ascii=False), encoding="utf-8")
+            assert "옛폐지" in s.search_postmarks() and "확인 필요" not in s.search_postmarks()
             (s.HISTORY_PATH.with_name("postmarks.json")).write_text(json.dumps([mark | {"이름": "명단도장", "시작": "2026-01-01", "끝": "2026-01-02", "명단": {"서울청": ["광화문"]}}], ensure_ascii=False), encoding="utf-8")
             assert "서울청: 광화문" in s.search_postmarks(name="명단")
             s.HISTORY_PATH.with_name("offices.json").write_text(json.dumps({"lunch": {"광화문": {"시간": "12:00~13:00", "원문": "u"}},
@@ -139,6 +144,12 @@ def search_cases():
             s.HISTORY_PATH.with_name("offices.json").write_text(json.dumps({"events": [], "places": {"경기 파주시": ["금촌", "중앙"], "강원 강릉시": ["중앙"]},
                 "lunch": {"금촌": {"시간": "12:00~13:00", "원문": "u", "청": "경인청"}, "중앙": {"시간": "12:00~13:00", "원문": "u", "청": "강원청"}}}, ensure_ascii=False), encoding="utf-8")
             assert "점심 휴무 1곳" in s.search_offices(name="파주시") and "금촌" in s.search_offices(name="파주시") and "점심 휴무 1곳" in s.search_offices(name="강원 강릉시")
+            out = s.search_offices(name="파주시")  # 다른 도의 같은 이름 공고 때문에 빠지면 안 된다
+            assert "점심 자료 없음 1곳" in out and "- 중앙 점심 자료 없음" in out
+            s.HISTORY_PATH.with_name("offices.json").write_text(json.dumps({"events": [{"이름": "중앙", "종류": "폐국", "날짜": "2020-01-06", "마지막영업일": "2020-01-03", "원문": "u", "청": "강원청"}],
+                "places": {"경기 파주시": ["중앙"], "강원 강릉시": ["중앙"]}, "lunch": {}}, ensure_ascii=False), encoding="utf-8")
+            assert "- 중앙 점심 자료 없음" in s.search_offices(name="파주시")  # 강원의 폐국 때문에 빠지면 안 된다
+            assert "점심 자료 없음 0곳" in s.search_offices(name="강원 강릉시") and "점심 자료 없음 0곳" in s.search_offices(name="중앙")
             s.HISTORY_PATH.with_name("offices.json").write_text(json.dumps({"events": [{"이름": "닫음", "종류": "폐국", "날짜": "2020-01-06", "마지막영업일": "2020-01-03", "원문": "u"}],
                 "lunch": {"닫음": {"시간": "12:00~13:00", "원문": "u"}}}, ensure_ascii=False), encoding="utf-8")
             assert "닫음 폐국한 곳(2020-01-06)" in s.search_offices(name="닫음")

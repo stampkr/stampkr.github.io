@@ -227,27 +227,34 @@ def ditto(value, above):
 
 
 def postmark_items(grid):
-    """'사용기간' 머리글이 있는 날짜도장 표."""
+    """'사용기간'(공고에 따라 '사용일'·'개시일'·'사용개시일') 머리글이 있는 날짜도장 표."""
     rows = rows_of(grid)
-    if not rows or "사용기간" not in map(label, rows[0]):
+    head = [label(h) for h in rows[0]] if rows else []
+    period = next((k for k in ("사용기간", "사용일", "개시일", "사용개시일") if k in head), "")
+    opening = period.endswith("개시일")
+    if not period or opening and any("폐지" in h or "중지" in h for h in head):  # 폐지·중지 목록은 새 도장이 아니다
         return []
-    head = [label(h) for h in rows[0]]
     out, values = [], {}
     for row in rows[1:]:
         # '〃'(위와 같음)는 윗줄 값으로 바꾼다
         values = {k: ditto(v, values.get(k, "")) for k, v in zip(head, row)}
-        start, end = parse_period(values.get("사용기간", ""))
+        start, end = parse_period(values.get(period, ""))
+        if opening and start:  # 개시일만 적힌 도장은 중지 공고가 나올 때까지 계속 쓴다
+            end = date.max
+        office = next((v for k, v in values.items() if v and k.startswith(("사용관서", "사용장소", "사용국")) and "변경" not in k), "")
+        name = next((v for k, v in values.items() if v and ("명칭" in k or opening and k == "디자인")), "")
+        if opening and not (name or office):  # 제목만 적힌 줄은 도장이 아니다
+            continue
         if start and end:
-            name = next((v for k, v in values.items() if v and "명칭" in k), "")
             designer = values.get("디자이너", "")
             if not designer:  # 옛 공고는 비고 칸에 적는다
                 m = re.search(r"디자이너\s*[:：]\s*([^\s,)]+)", values.get("비고", ""))
                 designer = m[1] if m else ""
             sort = values.get("구분", "") or ("관광우편날짜도장" if any("관광" in k and "명칭" in k for k in head)
                                                       or (end == date.max and "디자인명칭" in head) else "")
-            out.append({"이름": name or values.get("구분", ""), "구분": sort, "시작": start, "끝": end,
-                        "사용관서": next((v for k, v in values.items()
-                                      if v and k.startswith(("사용관서", "사용장소")) and "변경" not in k), ""), "디자이너": designer})
+            old = {"확인": True} if opening and start < date(2019, 1, 1) else {}  # 폐지 공고를 다 대조하지 못하는 옛 도장
+            out.append(old | {"이름": name or values.get("구분", ""), "구분": sort, "시작": start, "끝": end,
+                        "사용관서": office, "디자이너": designer})
     return out
 
 
@@ -513,6 +520,15 @@ def test():
                        ("2011. 12. 1. 2012. 1. 10. (41일간)", date(2012, 1, 10)), ("2026.12.1.~1.10.", date(2027, 1, 10)),
                        ("2009. 9 16.~ 9 20.(5일간)", date(2009, 9, 20)), ("2026.7.29.(수)", date(2026, 7, 29))):
         assert parse_period(text)[1] == want, (text, parse_period(text))
+    got = postmark_items({(0, 0): "디자인 명칭", (0, 1): "사용일", (1, 0): "태극기", (1, 1): "2020. 8. 13. ∼ 8. 19."})
+    assert [(p["시작"], p["끝"]) for p in got] == [(date(2020, 8, 13), date(2020, 8, 19))]
+    got = postmark_items({(0, 0): "관광인 명칭", (0, 1): "개시일", (1, 0): "남간정사", (1, 1): "2025.12.1."})
+    assert [(p["이름"], p["시작"], p["끝"], p["구분"]) for p in got] == [("남간정사", date(2025, 12, 1), date.max, "관광우편날짜도장")]
+    assert "확인" not in got[0] and postmark_items({(0, 0): "명칭", (0, 1): "사용개시일", (1, 0): "향일암", (1, 1): "1998.10.30."})[0]["확인"]
+    got = postmark_items({(0, 0): "명칭", (0, 1): "사용개시일", (0, 2): "사용국", (1, 0): "화홍문", (1, 1): "2005.8.1.", (1, 2): "수원", (2, 0): "", (2, 1): "2005.8.1.", (2, 2): ""})
+    assert [g["사용관서"] for g in got] == ["수원"]  # 이름도 관서도 없는 줄은 도장이 아니다
+    assert postmark_items({(0, 0): "디자인", (0, 1): "사용개시일", (0, 2): "사용국", (1, 0): "신풍루", (1, 1): "2015.8.10.", (1, 2): "수원"})[0]["이름"] == "신풍루"
+    assert not postmark_items({(0, 0): "디자인명칭", (0, 1): "사용개시일", (0, 2): "중지사유", (1, 0): "가", (1, 1): "2005.8.1.", (1, 2): "휴관"})
     got = postmark_items({(0, 0): "관광인 명칭", (0, 1): "사용기간", (0, 2): "사용관서", (1, 0): "백련사", (1, 1): "2026.1.1.~", (1, 2): "강진",
                           (2, 0): "〃", (2, 1): "〃", (2, 2): "영암"})
     assert [(g["이름"], g["끝"], g["사용관서"]) for g in got] == [("백련사", date.max, "강진"), ("백련사", date.max, "영암")]

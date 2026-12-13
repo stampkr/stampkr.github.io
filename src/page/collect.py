@@ -288,6 +288,9 @@ def office_key(text):
     return re.sub(r"\([^)]*\)|\*|우체국|\s", "", text).rstrip("동")
 
 
+OFFICE_HEADS = ("사용관서", "사용국명", "사용국")
+
+
 def closures(tables):
     """관광우편날짜도장 폐지·중지 [(관서, 명칭, 마지막 사용일)]."""
     out = []
@@ -298,7 +301,7 @@ def closures(tables):
         head, sub = ([build.label(v) for v in row] for row in rows[:2])
         when = next((i for i, v in enumerate(head) if "폐지일" in v or "중지일" in v), None)
         name = next((i for i, v in enumerate(head) if v.endswith("명칭")), None)
-        office = next((i for line in (sub, head) for i, v in reversed(list(enumerate(line))) if v == "사용관서"), None)
+        office = next((i for line in (sub, head) for i, v in reversed(list(enumerate(line))) if v in OFFICE_HEADS), None)
         if when is not None and name is not None and office is not None:
             for row in rows[1:]:
                 last = last_day(row[when])
@@ -316,6 +319,26 @@ def closures(tables):
                     if end:
                         end = end.replace(year=end.year - 1) if end > start else end
                         out.append((row[office], m[1], end.isoformat()))
+    return out
+
+
+def stop_only(title):
+    """사용 공고 없이 폐지·중지만 알리는 공고. 표에 실린 도장은 새 도장이 아니다."""
+    return bool(re.search("중지|폐지", title)) and not re.search(r"사용\s*(및|공고)", title)
+
+
+def listed_stops(tables, posted, whole):
+    """날짜 칸 없이 폐지·중지 목록만 있는 표(옛 공고). 공고 전날까지 쓴 것으로 본다. whole이면 폐지 전용 공고라 모든 표가 대상."""
+    last, out = (date.fromisoformat(posted) - timedelta(days=1)).isoformat(), []
+    for grid in tables:
+        rows = build.rows_of(grid)
+        head = [build.label(v) for v in rows[0]] if rows else []
+        name = next((i for i, v in enumerate(head) if v.endswith("명칭")), None)
+        office = next((i for i, v in enumerate(head) if v in OFFICE_HEADS), None)
+        dated = any("폐지일" in v or "중지일" in v for v in head)  # 날짜가 있으면 closures가 읽는다
+        if name is None or office is None or dated or not (whole or any("폐지" in v or "중지" in v for v in head)):
+            continue
+        out += [(row[office], row[name], last) for row in rows[1:]]
     return out
 
 
@@ -376,7 +399,7 @@ def write(records):
 
 def postmark_record(item):
     return {"이름": item["이름"], "시작": item["시작"].isoformat(), "끝": item["끝"].isoformat(), "구분": item["구분"],
-            "사용관서": item["사용관서"], "디자이너": tidy(item["디자이너"])}
+            "사용관서": item["사용관서"], "디자이너": tidy(item["디자이너"])} | ({"확인": True} if item.get("확인") else {})
 
 
 def postmark_history():
@@ -395,7 +418,10 @@ def postmark_history():
                 items = [i for grid in build.body_tables(page) for i in build.postmark_items(grid)]
             import plans  # plans가 collect를 가져오므로 여기서 가져온다
             tables = plans.read_text(files)[1] or build.body_tables(page)
-            closed += closures(tables)
+            if stop_only(title):  # 옛 폐지 목록의 '개시일' 도장만 뺀다
+                items = [i for i in items if not i.get("확인")]
+            # 폐지 표시 칸이 없는 목록은 2008·2009년 양식뿐이다. 뒤의 공고는 표시 칸이 있는 표만 읽는다(현황표를 폐지로 보지 않게)
+            closed += closures(tables) + listed_stops(tables, posted, stop_only(title) and posted < "2011")
         except Exception as e:
             print(f"  도장 공고 읽기 실패 {title}: {e}"[:120])
             items, tables = [], []
@@ -494,6 +520,9 @@ def test_fixes():
     assert closures([table]) == [("보개", "남사당놀이", "2025-12-31")] and last_day("2025.9.5.") == "2025-09-04"
     note = grid(["사용관서", "사용관서", "사용기간", "비고"], ["광주", "광주운림", "2025.9.29. ~", "디자인 변경 * 폐지: 입석대 (9.26.까지 사용)"])
     assert closures([note]) == [("광주운림", "입석대", "2025-09-26")]
+    old = grid(["명칭", "사용개시일", "총괄국명", "사용관서"], ["향일암", "1998.10.30.", "여수", "여수죽포"])
+    assert listed_stops([old], "2009-12-22", True) == [("여수죽포", "향일암", "2009-12-21")] and not listed_stops([old], "2009-12-22", False)
+    assert stop_only("관광통신일부인 폐지 공고") and stop_only("관광통신일부인 사용폐지 공고") and not stop_only("관광통신일부인 사용 및 폐지 공고")
     mark = {"이름": "남사당 놀이", "사용관서": "보개", "시작": "2021-09-24", "끝": "9999-12-31", "공고일": "2021-09-01"}
     new = mark | {"시작": "2026-02-01"}
     close_marks([mark, new], [("보개동", "남사당놀이", "2025-12-31"), ("보", "남사당놀이", "2027-01-01")])
