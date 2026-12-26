@@ -286,8 +286,8 @@ async function run() {
   const dates = await js('[...document.querySelectorAll("#s-go .when b")].map(e => e.textContent)');
   const ahead = D.marks.concat(D.postmarks).filter(r => r["끝"] !== "9999-12-31" && r["끝"] >= TODAY);
   check("갈 날 있음", dates.length >= (ahead.length ? 1 : 0), true);
-  const order = dates.map(d => d.split(".").map(Number)).map(([m, d]) => (m < Number(TODAY.slice(5, 7)) ? 12 : 0) * 100 + m * 100 + d);
-  check("갈 날 날짜순", order, [...order].sort((a, b) => a - b));
+  // 화면에는 연도 없이 월.일만 나오므로, 연도가 있는 원래 날짜를 정렬한 것과 맞춰 본다
+  check("갈 날 날짜순", dates, await js("events.map(e => e.date).sort().map(short)"));
   check("갈 날만 보임", await visible(), ["s-go"]);
   await tab("all"); await tab("search");
   await js("history.back()"); await sleep(200);
